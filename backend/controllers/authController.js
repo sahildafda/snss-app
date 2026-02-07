@@ -1,110 +1,109 @@
 const User = require("../models/User");
+const Otp = require("../models/Otp");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { sendOtpEmail } = require("../utils/sendOtpEmail");
 
-// REGISTER
-exports.register = async (req, res) => {
+// helper
+const generateOtp = () =>
+    Math.floor(100000 + Math.random() * 900000).toString();
+
+/* ======================================================
+   SEND OTP (INITIATE REGISTER)
+   POST /api/auth/register/initiate
+====================================================== */
+exports.initiateRegister = async (req, res) => {
     try {
-        const {
-            name,
-            email,
-            mobileNumber,
-            gender,
-            dob,
-            address,
-            landmark,
-            pincode,
-            city,
-            state,
-            password,
-            confirmPassword,
-        } = req.body;
+        const { email } = req.body;
 
-        // 1. Validate required fields
-        if (
-            !name ||
-            !email ||
-            !mobileNumber ||
-            !gender ||
-            !dob ||
-            !address ||
-            !pincode ||
-            !city ||
-            !state ||
-            !password ||
-            !confirmPassword
-        ) {
-            return res.status(400).json({
-                message: "All required fields must be filled",
-            });
+        if (!email) {
+            return res.status(400).json({ message: "Email is required" });
         }
 
-        // 2. Password match check
-        if (password !== confirmPassword) {
-            return res.status(400).json({
-                message: "Password and confirm password do not match",
-            });
+        const existingUser = await User.findOne({ email });
+        if (existingUser) {
+            return res.status(400).json({ message: "Email already exists" });
         }
 
-        // 3. Check if user already exists
-        const userExists = await User.findOne({ email });
-        if (userExists) {
-            return res.status(400).json({
-                message: "User already exists",
-            });
-        }
+        // remove old OTPs
+        await Otp.deleteMany({ email });
 
-        // 4. Hash password
-        const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(password, salt);
+        const otp = generateOtp();
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 mins
 
-        // 5. Create user
-        await User.create({
-            name,
-            email,
-            mobileNumber,
-            gender,
-            dob,
-            address,
-            landmark,
-            pincode,
-            city,
-            state,
-            password: hashedPassword,
-        });
+        await Otp.create({ email, otp, expiresAt });
+        await sendOtpEmail(email, otp);
 
-        res.status(201).json({
-            message: "User registered successfully",
-        });
+        res.json({ message: "OTP sent to email" });
+
     } catch (error) {
         console.error(error);
-        res.status(500).json({ message: "Server error" });
+        res.status(500).json({ message: "Failed to send OTP" });
     }
 };
 
-// LOGIN
+/* ======================================================
+   VERIFY OTP & CREATE USER
+   POST /api/auth/register/verify
+====================================================== */
+exports.verifyRegisterOtp = async (req, res) => {
+    try {
+        const { email, otp, userData } = req.body;
+
+        const otpRecord = await Otp.findOne({ email });
+        if (!otpRecord) {
+            return res.status(400).json({ message: "OTP expired or not found" });
+        }
+
+        if (otpRecord.otp !== otp) {
+            return res.status(400).json({ message: "Invalid OTP" });
+        }
+
+        if (otpRecord.expiresAt < new Date()) {
+            await Otp.deleteOne({ email });
+            return res.status(400).json({ message: "OTP expired" });
+        }
+
+        // Hash password
+        const salt = await bcrypt.genSalt(10);
+        userData.password = await bcrypt.hash(userData.password, salt);
+
+        delete userData.confirmPassword;
+
+        const user = await User.create(userData);
+
+        await Otp.deleteOne({ email });
+
+        res.status(201).json({
+            message: "Registration successful",
+            userId: user._id,
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "OTP verification failed" });
+    }
+};
+
+/* ======================================================
+   LOGIN (UNCHANGED)
+====================================================== */
 exports.login = async (req, res) => {
     try {
         const { email, password } = req.body;
 
         if (!email || !password) {
-            return res.status(400).json({
-                message: "All fields are required",
-            });
+            return res.status(400).json({ message: "All fields are required" });
         }
 
         const user = await User.findOne({ email });
         if (!user) {
-            return res.status(400).json({
-                message: "Invalid credentials",
-            });
+            return res.status(400).json({ message: "Invalid credentials" });
         }
 
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
-            return res.status(400).json({
-                message: "Invalid credentials",
-            });
+            return res.status(400).json({ message: "Invalid credentials" });
         }
 
         const token = jwt.sign(
@@ -122,6 +121,7 @@ exports.login = async (req, res) => {
                 role: user.role,
             },
         });
+
     } catch (error) {
         res.status(500).json({ message: "Server error" });
     }

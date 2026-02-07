@@ -9,19 +9,36 @@ import {
     HStack,
     Progress,
     useToast,
+    Flex,
+    Modal,
+    ModalOverlay,
+    ModalContent,
+    ModalHeader,
+    ModalBody,
+    ModalFooter,
+    PinInput,
+    PinInputField,
 } from "@chakra-ui/react";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
 import AuthLayout from "../layouts/AuthLayout";
-import PageTransition from "../components/PageTransition";
+import api from "../services/api";
+import { FaMale, FaFemale } from "react-icons/fa";
 
 const Register = () => {
     const [step, setStep] = useState(1);
     const toast = useToast();
+    const [loading, setLoading] = useState(false);
+    const [isOtpOpen, setIsOtpOpen] = useState(false);
+    const [otp, setOtp] = useState("");
+    const [pendingPayload, setPendingPayload] = useState(null);
+
+    const navigate = useNavigate();
 
     const [form, setForm] = useState({
         fullName: "",
         email: "",
         mobile: "",
+        gender: "",
         dob: "",
         street: "",
         city: "",
@@ -54,7 +71,7 @@ const Register = () => {
     };
 
     const isStep1Valid =
-        form.fullName && form.email && form.mobile && form.dob;
+        form.fullName && form.email && form.mobile && form.dob && form.gender;
 
     const isStep2Valid =
         form.street && form.city && form.pincode && form.state;
@@ -64,11 +81,8 @@ const Register = () => {
         form.confirmPassword &&
         form.password === form.confirmPassword;
 
-    const submit = () => {
-        if (
-            !form.password ||
-            form.password !== form.confirmPassword
-        ) {
+    const submit = async () => {
+        if (form.password !== form.confirmPassword) {
             return toast({
                 title: "Password mismatch",
                 status: "error",
@@ -76,12 +90,88 @@ const Register = () => {
             });
         }
 
-        console.log("REGISTER DATA:", form);
-        toast({
-            title: "Registration successful",
-            status: "success",
-            position: "top",
-        });
+        const payload = {
+            name: form.fullName,
+            email: form.email,
+            mobileNumber: form.mobile,
+            gender: form.gender,
+            dob: form.dob,
+            address: form.street,
+            landmark: "",
+            pincode: form.pincode,
+            city: form.city,
+            state: form.state,
+            password: form.password,
+            confirmPassword: form.confirmPassword,
+        };
+
+        try {
+            setLoading(true);
+
+            // 🔹 STEP 1: Send OTP
+            await api.post("/auth/register/initiate", {
+                email: form.email,
+            });
+
+            setPendingPayload(payload);
+            setIsOtpOpen(true);
+
+            toast({
+                title: "OTP sent",
+                description: "Please check your email",
+                status: "success",
+                position: "bottom",
+            });
+
+        } catch (error) {
+            toast({
+                title: "Failed to send OTP",
+                description: error.response?.data?.message || "Something went wrong",
+                status: "error",
+                position: "top",
+            });
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const verifyOtp = async () => {
+        if (otp.length !== 6) {
+            return toast({
+                title: "Invalid OTP",
+                status: "error",
+                position: "top",
+            });
+        }
+
+        try {
+            setLoading(true);
+            debugger;
+            await api.post("/auth/register/verify", {
+                email: form.email,
+                otp,
+                userData: pendingPayload,
+            });
+
+            toast({
+                title: "Registration done successfully",
+                status: "success",
+                position: "bottom",
+            });
+
+            setIsOtpOpen(false);
+            navigate("/login");
+
+        } catch (error) {
+            toast({
+                title: "OTP verification failed",
+                description: error.response?.data?.message || "Invalid OTP",
+                status: "error",
+                position: "top",
+            });
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -122,13 +212,95 @@ const Register = () => {
                     {step === 1 && (
                         <>
                             <Text fontWeight="600">Personal Information</Text>
+
                             <Stack spacing={4}>
-                                <Input name="fullName" placeholder="Full Name" onChange={handleChange} value={form.fullName} />
-                                <Input name="email" placeholder="Email Address" onChange={handleChange} value={form.email} />
+                                <Input
+                                    name="fullName"
+                                    placeholder="Full Name"
+                                    onChange={handleChange}
+                                    value={form.fullName}
+                                />
+
+                                <Input
+                                    name="email"
+                                    placeholder="Email Address"
+                                    onChange={handleChange}
+                                    value={form.email}
+                                />
+
                                 <HStack>
-                                    <Input name="mobile" placeholder="Mobile Number" onChange={handleChange} value={form.mobile} />
-                                    <Input name="dob" type="date" placeholder="Date of Birth" onChange={handleChange} value={form.dob} />
+                                    <Input
+                                        name="mobile"
+                                        placeholder="Mobile Number"
+                                        onChange={handleChange}
+                                        value={form.mobile}
+                                    />
+                                    <Input
+                                        name="dob"
+                                        type="date"
+                                        onChange={handleChange}
+                                        value={form.dob}
+                                    />
                                 </HStack>
+
+                                <Box>
+                                    <Text fontSize="sm" fontWeight="600" mb={2}>
+                                        Gender
+                                    </Text>
+
+                                    <HStack spacing={4}>
+                                        {/* Male */}
+                                        <Flex
+                                            flex="1"
+                                            align="center"
+                                            justify="center"
+                                            gap={2}
+                                            py={3}
+                                            borderRadius="xl"
+                                            cursor="pointer"
+                                            border="2px solid"
+                                            borderColor={form.gender === "male" ? "teal.400" : "gray.200"}
+                                            bg={form.gender === "male" ? "teal.50" : "white"}
+                                            color={form.gender === "male" ? "teal.600" : "gray.600"}
+                                            fontWeight="600"
+                                            transition="all 0.25s ease"
+                                            _hover={{
+                                                borderColor: "teal.300",
+                                                transform: "translateY(-1px)",
+                                            }}
+                                            onClick={() => setForm({ ...form, gender: "male" })}
+                                        >
+                                            <FaMale size={18} />
+                                            Male
+                                        </Flex>
+
+                                        {/* Female */}
+                                        <Flex
+                                            flex="1"
+                                            align="center"
+                                            justify="center"
+                                            gap={2}
+                                            py={3}
+                                            borderRadius="xl"
+                                            cursor="pointer"
+                                            border="2px solid"
+                                            borderColor={form.gender === "female" ? "pink.400" : "gray.200"}
+                                            bg={form.gender === "female" ? "pink.50" : "white"}
+                                            color={form.gender === "female" ? "pink.500" : "gray.600"}
+                                            fontWeight="600"
+                                            transition="all 0.25s ease"
+                                            _hover={{
+                                                borderColor: "pink.300",
+                                                transform: "translateY(-1px)",
+                                            }}
+                                            onClick={() => setForm({ ...form, gender: "female" })}
+                                        >
+                                            <FaFemale size={18} />
+                                            Female
+                                        </Flex>
+                                    </HStack>
+                                </Box>
+
                             </Stack>
                         </>
                     )}
@@ -193,6 +365,7 @@ const Register = () => {
                                 variant="primary"
                                 onClick={submit}
                                 isDisabled={!isStep3Valid}
+                                isLoading={loading}
                             >
                                 Register
                             </Button>
@@ -208,6 +381,49 @@ const Register = () => {
                     </Text>
                 </Stack>
             </Box>
+
+            <Modal isOpen={isOtpOpen} onClose={() => { }} isCentered>
+                <ModalOverlay />
+                <ModalContent borderRadius="2xl">
+                    <ModalHeader textAlign="center">
+                        Verify Your Email
+                    </ModalHeader>
+
+                    <ModalBody>
+                        <Text fontSize="sm" color="gray.500" textAlign="center" mb={4}>
+                            Enter the 6-digit OTP sent to {form.email}
+                        </Text>
+
+                        <HStack justify="center">
+                            <PinInput
+                                otp
+                                value={otp}
+                                onChange={setOtp}
+                                size="lg"
+                            >
+                                <PinInputField />
+                                <PinInputField />
+                                <PinInputField />
+                                <PinInputField />
+                                <PinInputField />
+                                <PinInputField />
+                            </PinInput>
+                        </HStack>
+                    </ModalBody>
+
+                    <ModalFooter>
+                        <Button
+                            variant="primary"
+                            w="100%"
+                            onClick={verifyOtp}
+                            isLoading={loading}
+                        >
+                            Verify OTP
+                        </Button>
+                    </ModalFooter>
+                </ModalContent>
+            </Modal>
+
         </AuthLayout>
     );
 };

@@ -3,32 +3,101 @@ import {
     Input,
     Stack,
     Text,
-    Checkbox,
     Flex,
     Heading,
+    useToast,
 } from "@chakra-ui/react";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import AuthLayout from "../layouts/AuthLayout";
-import { Link } from "react-router-dom";
-import PageTransition from "../components/PageTransition";
+import api from "../services/api";
 
 const Login = () => {
+    const toast = useToast();
+    const navigate = useNavigate();
+
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [loading, setLoading] = useState(false);
+
+    const handleLogin = async () => {
+        if (!email || !password) {
+            toast({
+                title: "Missing fields",
+                description: "Please enter email and password",
+                status: "warning",
+                duration: 3000,
+                isClosable: true,
+            });
+            return;
+        }
+
+        try {
+            setLoading(true);
+
+            const res = await api.post("/auth/login", {
+                email,
+                password,
+            });
+
+            // ✅ Example: token handling
+            localStorage.setItem("token", res.data.token);
+
+            toast({
+                title: "Login successful",
+                description: "Welcome back!",
+                status: "success",
+                duration: 3000,
+                isClosable: true,
+            });
+
+            // navigate to dashboard
+            navigate("/user/dashboard");
+
+        } catch (error) {
+            console.log(error);
+            toast({
+                title: "Login failed",
+                description:
+                    error.response?.data?.message ||
+                    "Invalid email or password",
+                status: "error",
+                duration: 3000,
+                isClosable: true,
+            });
+        } finally {
+            setLoading(false);
+        }
+    };
+
     return (
-        <AuthLayout
-            title=""
-            subtitle=""
-        >
+        <AuthLayout title="" subtitle="">
             <Flex flex="1" align="center" justify="center" px={8} py={12}>
-                <Stack spacing={4} minW={"100%"}>
-                    <Heading size="lg" mb={2}>
-                        Login
-                    </Heading>
-                    <Text color="gray.500" mb={6}>
+                <Stack spacing={4} minW="100%">
+                    <Heading size="lg">Login</Heading>
+                    <Text color="gray.500">
                         Welcome back! Please login to your account.
                     </Text>
-                    <Input placeholder="Email address" />
-                    <Input placeholder="Password" type="password" />
 
-                    <Button variant="primary" size="lg">
+                    <Input
+                        placeholder="Email address"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                    />
+
+                    <Input
+                        placeholder="Password"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                    />
+
+                    <Button
+                        variant="primary"
+                        size="lg"
+                        onClick={handleLogin}
+                        isLoading={loading}
+                    >
                         Login
                     </Button>
 
@@ -38,15 +107,14 @@ const Login = () => {
                             as={Link}
                             to="/register"
                             color="brand.500"
-                            cursor="pointer"
                             display="inline"
+                            cursor="pointer"
                         >
                             Register Now
                         </Text>
                     </Text>
                 </Stack>
             </Flex>
-
         </AuthLayout>
     );
 };
