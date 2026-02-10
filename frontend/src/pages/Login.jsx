@@ -20,11 +20,18 @@ const Login = () => {
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
 
-    // ✅ REDIRECT IF TOKEN EXISTS
     useEffect(() => {
         const token = localStorage.getItem("token");
-        if (token) {
-            navigate("/user/dashboard", { replace: true });
+        const user = localStorage.getItem("user");
+
+        if (token && user) {
+            const parsedUser = JSON.parse(user);
+
+            if (parsedUser.role === "admin") {
+                navigate("/admin/dashboard", { replace: true });
+            } else {
+                navigate("/user/dashboard", { replace: true });
+            }
         }
     }, [navigate]);
 
@@ -48,22 +55,28 @@ const Login = () => {
                 password,
             });
 
-            // ✅ Example: token handling
-            localStorage.setItem("token", res.data.token);
+            const { token, user } = res.data;
+
+            // Save auth data
+            localStorage.setItem("token", token);
+            localStorage.setItem("user", JSON.stringify(user));
 
             toast({
                 title: "Login successful",
-                description: "Welcome back!",
+                description: `Welcome back, ${user.name}!`,
                 status: "success",
                 duration: 3000,
                 isClosable: true,
             });
 
-            // navigate to dashboard
-            navigate("/user/dashboard");
+            // Redirect based on role (BONUS)
+            if (user.role === "admin") {
+                navigate("/admin/dashboard");
+            } else {
+                navigate("/user/dashboard");
+            }
 
         } catch (error) {
-            console.log(error);
             toast({
                 title: "Login failed",
                 description:

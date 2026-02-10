@@ -1,4 +1,4 @@
-import { Box, Flex, Heading, Text, HStack, Icon, VStack } from "@chakra-ui/react";
+import { Box, Flex, Heading, Text, HStack, Icon, VStack, Image } from "@chakra-ui/react";
 import { FiHeart } from "react-icons/fi";
 import PageTransition from "../components/PageTransition";
 
@@ -17,8 +17,8 @@ const AuthLayout = ({ title, subtitle, children }) => {
                 display={{ base: "none", md: "flex" }}
             >
                 {/* Tagline Row */}
-                <HStack spacing={10} mb={4} align="center">
-                    <Icon as={FiHeart} boxSize={20} />
+                <HStack spacing={8} mb={4} align="center">
+                    <Image src="/sarthi-logo.png" width={"8vw"} />
                     <VStack align="end" spacing={0}>
                         <Text
                             fontSize="md"

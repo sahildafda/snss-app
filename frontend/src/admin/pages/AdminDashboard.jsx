@@ -1,8 +1,6 @@
-// admin/pages/AdminDashboard.jsx
 import {
     Box,
     Flex,
-    useDisclosure,
     Heading,
     HStack,
     Select,
@@ -24,29 +22,23 @@ import {
     ModalHeader,
     ModalBody,
     ModalFooter,
-    useBreakpointValue
+    useBreakpointValue,
+    Divider,
 } from "@chakra-ui/react";
 import { useMemo, useState } from "react";
 import AdminHeader from "../components/AdminHeader";
-import {
-    AdminSidebarDesktop,
-    AdminSidebarMobile
-} from "../components/AdminSidebar";
 
 const PAGE_SIZE = 5;
 
 const AdminDashboard = () => {
-    const { isOpen, onOpen, onClose } = useDisclosure();
     const isMobile = useBreakpointValue({ base: true, md: false });
 
-    /* ---------------- STATE ---------------- */
     const [statusFilter, setStatusFilter] = useState("All");
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
     const [selectedSession, setSelectedSession] = useState(null);
 
-    /* ---------------- SAMPLE DATA ---------------- */
-    const sessionRequests = [
+    const [sessions, setSessions] = useState([
         {
             id: "SR001",
             name: "Jane Cooper",
@@ -54,7 +46,7 @@ const AdminDashboard = () => {
             date: "Oct 24, 2026",
             time: "14:00 - 15:00",
             status: "Pending",
-            reason: "Relationship counseling and communication issues."
+            reason: "Relationship counseling and communication issues.",
         },
         {
             id: "SR002",
@@ -63,7 +55,7 @@ const AdminDashboard = () => {
             date: "Oct 25, 2026",
             time: "09:30 - 10:30",
             status: "Approved",
-            reason: "Work stress and anxiety."
+            reason: "Work stress and anxiety.",
         },
         {
             id: "SR003",
@@ -72,7 +64,7 @@ const AdminDashboard = () => {
             date: "Oct 26, 2026",
             time: "11:00 - 12:00",
             status: "Rejected",
-            reason: "Needs rescheduling."
+            reason: "Needs rescheduling.",
         },
         {
             id: "SR004",
@@ -81,26 +73,15 @@ const AdminDashboard = () => {
             date: "Oct 27, 2026",
             time: "13:00 - 14:00",
             status: "Pending",
-            reason: "Anxiety and self-confidence issues."
+            reason: "Anxiety and self-confidence issues.",
         },
-        {
-            id: "SR005",
-            name: "Bessie Cooper",
-            email: "bessie.c@example.com",
-            date: "Oct 28, 2026",
-            time: "15:00 - 16:00",
-            status: "Pending",
-            reason: "Family conflicts and stress."
-        }
-    ];
+    ]);
 
-    /* ---------------- HELPERS ---------------- */
     const statusColor = (s) =>
         s === "Approved" ? "green" : s === "Rejected" ? "red" : "yellow";
 
-    /* ---------------- FILTER + PAGINATION ---------------- */
     const filteredData = useMemo(() => {
-        return sessionRequests.filter((s) => {
+        return sessions.filter((s) => {
             const matchStatus =
                 statusFilter === "All" || s.status === statusFilter;
             const matchSearch = s.name
@@ -108,36 +89,51 @@ const AdminDashboard = () => {
                 .includes(search.toLowerCase());
             return matchStatus && matchSearch;
         });
-    }, [statusFilter, search]);
+    }, [sessions, statusFilter, search]);
 
     const totalPages = Math.ceil(filteredData.length / PAGE_SIZE);
-
     const paginatedData = filteredData.slice(
         (page - 1) * PAGE_SIZE,
         page * PAGE_SIZE
     );
 
-    /* ---------------- ACTIONS ---------------- */
-    const approve = (id) => console.log("Approve", id);
-    const reject = (id) => console.log("Reject", id);
+    const approve = (id) => {
+        setSessions((prev) =>
+            prev.map((s) =>
+                s.id === id ? { ...s, status: "Approved" } : s
+            )
+        );
+    };
+
+    const reject = (id) => {
+        setSessions((prev) =>
+            prev.map((s) =>
+                s.id === id ? { ...s, status: "Rejected" } : s
+            )
+        );
+    };
 
     return (
         <Flex minH="100vh" bg="gray.50">
-            <AdminSidebarDesktop />
-            <AdminSidebarMobile isOpen={isOpen} onClose={onClose} />
-
             <Box flex="1">
-                <AdminHeader onOpen={onOpen} />
+                <AdminHeader />
 
                 <Box p={{ base: 4, md: 6 }}>
-                    <Heading size="lg" mb={4}>
+                    <Heading size="lg" mb={6}>
                         Session Requests
                     </Heading>
 
-                    {/* ---------------- FILTERS ---------------- */}
-                    <HStack spacing={3} flexWrap="wrap" mb={4}>
+                    {/* FILTER BAR */}
+                    <HStack
+                        spacing={3}
+                        mb={6}
+                        bg="white"
+                        p={4}
+                        rounded="xl"
+                        shadow="sm"
+                    >
                         <Select
-                            maxW="180px"
+                            maxW="200px"
                             value={statusFilter}
                             onChange={(e) => {
                                 setStatusFilter(e.target.value);
@@ -152,7 +148,7 @@ const AdminDashboard = () => {
 
                         <Input
                             maxW="260px"
-                            placeholder="Search by name"
+                            placeholder="Search by client name"
                             value={search}
                             onChange={(e) => {
                                 setSearch(e.target.value);
@@ -161,67 +157,90 @@ const AdminDashboard = () => {
                         />
                     </HStack>
 
-                    {/* ---------------- MOBILE VIEW ---------------- */}
+                    {/* MOBILE VIEW */}
                     {isMobile ? (
                         <VStack spacing={4} align="stretch">
                             {paginatedData.map((r) => (
                                 <Box
                                     key={r.id}
                                     bg="white"
-                                    p={4}
-                                    rounded="md"
+                                    rounded="xl"
+                                    shadow="md"
                                     border="1px solid"
                                     borderColor="gray.100"
+                                    transition="all 0.2s"
+                                    _hover={{ shadow: "lg", transform: "translateY(-2px)" }}
+                                    overflow="hidden"
                                 >
-                                    <Stack spacing={2}>
-                                        <Text fontWeight="600">{r.name}</Text>
-                                        <Text fontSize="sm" color="gray.500">
-                                            {r.date} • {r.time}
-                                        </Text>
+                                    <Box
+                                        h="4px"
+                                        bg={
+                                            r.status === "Approved"
+                                                ? "green.400"
+                                                : r.status === "Rejected"
+                                                    ? "red.400"
+                                                    : "yellow.400"
+                                        }
+                                    />
 
-                                        <Badge colorScheme={statusColor(r.status)}>
-                                            {r.status}
-                                        </Badge>
-
-                                        <Button
-                                            variant={"primary"}
-                                            colorScheme="brand"
-                                            onClick={() => {
-                                                setSelectedSession(r);
-                                                onOpen();
-                                            }}
-                                        >
-                                            View Details
-                                        </Button>
-
-                                        {r.status === "Pending" && (
-                                            <HStack>
-                                                <Button
-                                                    size="sm"
-                                                    variant="primary"
-                                                    onClick={() => approve(r.id)}
+                                    <Box p={4}>
+                                        <Stack spacing={3}>
+                                            <HStack justify="space-between">
+                                                <Text fontWeight="600">{r.name}</Text>
+                                                <Badge
+                                                    px={3}
+                                                    py={1}
+                                                    rounded="full"
+                                                    colorScheme={statusColor(r.status)}
                                                 >
-                                                    Approve
-                                                </Button>
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    colorScheme="red"
-                                                    onClick={() => reject(r.id)}
-                                                >
-                                                    Reject
-                                                </Button>
+                                                    {r.status}
+                                                </Badge>
                                             </HStack>
-                                        )}
-                                    </Stack>
+
+                                            <Text fontSize="sm" color="gray.500">
+                                                {r.date} • {r.time}
+                                            </Text>
+
+                                            <Divider />
+
+                                            <Button
+                                                variant="primary"
+                                                onClick={() => setSelectedSession(r)}
+                                            >
+                                                View Details
+                                            </Button>
+
+                                            {r.status === "Pending" && (
+                                                <HStack>
+                                                    <Button
+                                                        w="50%"
+                                                        size="sm"
+                                                        colorScheme="green"
+                                                        onClick={() => approve(r.id)}
+                                                    >
+                                                        Approve
+                                                    </Button>
+                                                    <Button
+                                                        w="50%"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        colorScheme="red"
+                                                        onClick={() => reject(r.id)}
+                                                    >
+                                                        Reject
+                                                    </Button>
+                                                </HStack>
+                                            )}
+                                        </Stack>
+                                    </Box>
                                 </Box>
                             ))}
                         </VStack>
                     ) : (
-                        /* ---------------- DESKTOP VIEW ---------------- */
-                        <Box bg="white" border="1px solid" borderColor="gray.100">
+                        /* DESKTOP VIEW */
+                        <Box bg="white" rounded="xl" shadow="sm" overflow="hidden">
                             <Table>
-                                <Thead bg="gray.50">
+                                <Thead bg="gray.100">
                                     <Tr>
                                         <Th>Client</Th>
                                         <Th>Date</Th>
@@ -232,12 +251,20 @@ const AdminDashboard = () => {
                                 </Thead>
                                 <Tbody>
                                     {paginatedData.map((r) => (
-                                        <Tr key={r.id}>
+                                        <Tr
+                                            key={r.id}
+                                            _hover={{ bg: "gray.50" }}
+                                        >
                                             <Td fontWeight="500">{r.name}</Td>
                                             <Td>{r.date}</Td>
                                             <Td>{r.time}</Td>
                                             <Td>
-                                                <Badge colorScheme={statusColor(r.status)}>
+                                                <Badge
+                                                    px={3}
+                                                    py={1}
+                                                    rounded="full"
+                                                    colorScheme={statusColor(r.status)}
+                                                >
                                                     {r.status}
                                                 </Badge>
                                             </Td>
@@ -245,15 +272,12 @@ const AdminDashboard = () => {
                                                 <Button
                                                     size="sm"
                                                     variant="ghost"
-                                                    color="brand.600"
-                                                    mr={4}
-                                                    onClick={() => {
-                                                        setSelectedSession(r);
-                                                        onOpen();
-                                                    }}
+                                                    mr={3}
+                                                    onClick={() => setSelectedSession(r)}
                                                 >
                                                     View
                                                 </Button>
+
                                                 {r.status === "Pending" && (
                                                     <>
                                                         <Button
@@ -282,9 +306,9 @@ const AdminDashboard = () => {
                         </Box>
                     )}
 
-                    {/* ---------------- PAGINATION ---------------- */}
+                    {/* PAGINATION */}
                     {totalPages > 1 && (
-                        <HStack justify="center" mt={6}>
+                        <HStack justify="center" mt={8}>
                             <Button
                                 size="sm"
                                 isDisabled={page === 1}
@@ -307,10 +331,14 @@ const AdminDashboard = () => {
                 </Box>
             </Box>
 
-            {/* ---------------- VIEW MODAL ---------------- */}
-            <Modal isOpen={!!selectedSession} onClose={() => setSelectedSession(null)}>
+            {/* VIEW MODAL */}
+            <Modal
+                isOpen={Boolean(selectedSession)}
+                onClose={() => setSelectedSession(null)}
+                isCentered
+            >
                 <ModalOverlay />
-                <ModalContent>
+                <ModalContent rounded="xl">
                     <ModalHeader>Session Details</ModalHeader>
                     <ModalBody>
                         {selectedSession && (
@@ -324,7 +352,9 @@ const AdminDashboard = () => {
                         )}
                     </ModalBody>
                     <ModalFooter>
-                        <Button onClick={() => setSelectedSession(null)}>Close</Button>
+                        <Button onClick={() => setSelectedSession(null)}>
+                            Close
+                        </Button>
                     </ModalFooter>
                 </ModalContent>
             </Modal>

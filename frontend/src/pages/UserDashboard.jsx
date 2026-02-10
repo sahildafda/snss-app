@@ -29,7 +29,9 @@ const fadeUp = {
 
 const UserDashboard = () => {
     const navigate = useNavigate();
-    const user = { name: "Rohan" };
+    const storedUser = localStorage.getItem("user");
+    const user = storedUser ? JSON.parse(storedUser) : null;
+
     const toast = useToast();
 
     const [bookings, setBookings] = useState([]);
@@ -38,8 +40,11 @@ const UserDashboard = () => {
     // ================= FETCH BOOKINGS =================
     useEffect(() => {
         const token = localStorage.getItem("token");
+        const storedUser = localStorage.getItem("user");
 
-        if (!token) {
+        if (!token || !storedUser) {
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
             navigate("/login", { replace: true });
             return;
         }
@@ -51,11 +56,10 @@ const UserDashboard = () => {
                         Authorization: `Bearer ${token}`,
                     },
                 });
-                debugger;
+
                 if (res.data.success) {
                     setBookings(res.data.bookings);
-                }
-                else {
+                } else {
                     toast({
                         title: "Failed to fetch bookings",
                         description: res.data.message || "Something went wrong",
@@ -63,10 +67,10 @@ const UserDashboard = () => {
                         position: "top",
                     });
                 }
-
             } catch (error) {
                 if (error.response?.status === 401) {
                     localStorage.removeItem("token");
+                    localStorage.removeItem("user");
                     navigate("/login", { replace: true });
                 }
             } finally {
@@ -75,7 +79,8 @@ const UserDashboard = () => {
         };
 
         fetchBookings();
-    }, [navigate]);
+    }, [navigate, toast]);
+
 
     // ================= DERIVED DATA =================
     const sessions = bookings.map((b) => ({

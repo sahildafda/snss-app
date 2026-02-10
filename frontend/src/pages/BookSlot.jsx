@@ -23,7 +23,7 @@ import {
     useDisclosure,
     Image,
 } from "@chakra-ui/react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Navbar from "../components/Navbar";
 import api from "../services/api";
@@ -36,7 +36,20 @@ const BookSlot = () => {
     const toast = useToast();
     const navigate = useNavigate();
 
-    // Modal Controls
+    /* ================= SESSION ================= */
+    const storedUser = localStorage.getItem("user");
+    const user = storedUser ? JSON.parse(storedUser) : null;
+
+    useEffect(() => {
+        const token = localStorage.getItem("token");
+        if (!token || !user) {
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            navigate("/login", { replace: true });
+        }
+    }, [navigate, user]);
+
+    /* ================= MODALS ================= */
     const {
         isOpen: isQRModalOpen,
         onOpen: openQRModal,
@@ -55,6 +68,7 @@ const BookSlot = () => {
         onClose: closeSuccessModal,
     } = useDisclosure();
 
+    /* ================= FORM ================= */
     const [formData, setFormData] = useState({
         fullName: "",
         religion: "",
@@ -75,13 +89,20 @@ const BookSlot = () => {
     });
 
     const [errors, setErrors] = useState({});
-    const user = { name: "Rohan" };
 
+    /* Auto-fill name from session */
+    useEffect(() => {
+        if (user?.name) {
+            setFormData((prev) => ({
+                ...prev,
+                fullName: user.name,
+            }));
+        }
+    }, [user]);
+
+    /* ================= HANDLERS ================= */
     const handleChange = (e) => {
-        setFormData({
-            ...formData,
-            [e.target.name]: e.target.value,
-        });
+        setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
     const handleFileChange = (e) => {
@@ -91,43 +112,29 @@ const BookSlot = () => {
         if (!file) return;
 
         if (!file.type.startsWith("image/")) {
-            toast({
-                title: "Only image files allowed",
-                status: "error",
-                duration: 3000,
-            });
+            toast({ title: "Only image files allowed", status: "error" });
             return;
         }
 
         if (file.size > MAX_FILE_SIZE) {
-            toast({
-                title: "File must be under 5MB",
-                status: "error",
-                duration: 3000,
-            });
+            toast({ title: "File must be under 5MB", status: "error" });
             return;
         }
 
-        setFormData({
-            ...formData,
-            [name]: file,
-        });
+        setFormData({ ...formData, [name]: file });
     };
 
     const validateBeforePayment = () => {
         const newErrors = {};
-
         if (!formData.fullName) newErrors.fullName = "Required";
         if (!formData.identityProofImage)
             newErrors.identityProofImage = "Identity proof required";
-
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
 
     const handleSubmit = async () => {
         const newErrors = {};
-
         if (!formData.transactionId)
             newErrors.transactionId = "Transaction ID required";
         if (!formData.paymentDateTime)
@@ -138,13 +145,22 @@ const BookSlot = () => {
         setErrors(newErrors);
         if (Object.keys(newErrors).length > 0) return;
 
+        const token = localStorage.getItem("token");
+        if (!token) {
+            toast({
+                title: "Session expired",
+                description: "Please login again",
+                status: "warning",
+            });
+            navigate("/login");
+            return;
+        }
+
         try {
             const data = new FormData();
 
             Object.keys(formData).forEach((key) => {
-                if (formData[key]) {
-                    data.append(key, formData[key]);
-                }
+                if (formData[key]) data.append(key, formData[key]);
             });
 
             if (formData.issueType === "Partner Issue") {
@@ -157,7 +173,9 @@ const BookSlot = () => {
                 );
             }
 
-            const token = localStorage.getItem("token");
+            if (user?.id) {
+                data.append("userId", user.id);
+            }
 
             await api.post("/bookings/create", data, {
                 headers: {
@@ -168,12 +186,10 @@ const BookSlot = () => {
 
             closePaymentModal();
             openSuccessModal();
-
         } catch (error) {
             toast({
                 title: error.response?.data?.message || "Something went wrong",
                 status: "error",
-                duration: 3000,
             });
         }
     };
@@ -196,13 +212,17 @@ const BookSlot = () => {
                     </Heading>
 
                     <VStack spacing={6} align="stretch">
-
-                        {/* Basic Info */}
                         <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
                             <FormControl isInvalid={errors.fullName}>
                                 <FormLabel>Full Name</FormLabel>
-                                <Input name="fullName" onChange={handleChange} />
-                                <FormErrorMessage>{errors.fullName}</FormErrorMessage>
+                                <Input
+                                    name="fullName"
+                                    value={formData.fullName}
+                                    onChange={handleChange}
+                                />
+                                <FormErrorMessage>
+                                    {errors.fullName}
+                                </FormErrorMessage>
                             </FormControl>
 
                             <FormControl>
@@ -235,7 +255,10 @@ const BookSlot = () => {
 
                             <FormControl>
                                 <FormLabel>Identity Proof Number</FormLabel>
-                                <Input name="identityProofNumber" onChange={handleChange} />
+                                <Input
+                                    name="identityProofNumber"
+                                    onChange={handleChange}
+                                />
                             </FormControl>
 
                             <FormControl isInvalid={errors.identityProofImage}>
@@ -289,12 +312,18 @@ const BookSlot = () => {
 
                         <FormControl>
                             <FormLabel>Additional Notes</FormLabel>
-                            <Textarea name="additionalNote" onChange={handleChange} />
+                            <Textarea
+                                name="additionalNote"
+                                onChange={handleChange}
+                            />
                         </FormControl>
 
                         <FormControl>
                             <FormLabel>Counselling Mode</FormLabel>
-                            <Select name="counsellingMode" onChange={handleChange}>
+                            <Select
+                                name="counsellingMode"
+                                onChange={handleChange}
+                            >
                                 <option value="">Select</option>
                                 <option value="Online">Online</option>
                                 <option value="Offline">Offline</option>
@@ -306,20 +335,17 @@ const BookSlot = () => {
                             size="lg"
                             colorScheme="teal"
                             rounded="full"
-                            onClick={() => {
-                                if (validateBeforePayment()) {
-                                    openQRModal();
-                                }
-                            }}
+                            onClick={() =>
+                                validateBeforePayment() && openQRModal()
+                            }
                         >
                             Proceed to Payment
                         </Button>
-
                     </VStack>
                 </Box>
             </MotionBox>
 
-            {/* QR Modal */}
+            {/* QR MODAL */}
             <Modal isOpen={isQRModalOpen} onClose={closeQRModal} isCentered>
                 <ModalOverlay />
                 <ModalContent rounded="2xl">
@@ -349,8 +375,12 @@ const BookSlot = () => {
                 </ModalContent>
             </Modal>
 
-            {/* Payment Modal */}
-            <Modal isOpen={isPaymentModalOpen} onClose={closePaymentModal} isCentered>
+            {/* PAYMENT MODAL */}
+            <Modal
+                isOpen={isPaymentModalOpen}
+                onClose={closePaymentModal}
+                isCentered
+            >
                 <ModalOverlay />
                 <ModalContent rounded="2xl">
                     <ModalHeader>Enter Payment Details</ModalHeader>
@@ -394,8 +424,12 @@ const BookSlot = () => {
                 </ModalContent>
             </Modal>
 
-            {/* Success Modal */}
-            <Modal isOpen={isSuccessModalOpen} onClose={closeSuccessModal} isCentered>
+            {/* SUCCESS MODAL */}
+            <Modal
+                isOpen={isSuccessModalOpen}
+                onClose={closeSuccessModal}
+                isCentered
+            >
                 <ModalOverlay />
                 <ModalContent rounded="2xl" textAlign="center" p={6}>
                     <ModalHeader color="green.500">

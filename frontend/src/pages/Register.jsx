@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
     Box,
     Stack,
@@ -47,6 +47,21 @@ const Register = () => {
         confirmPassword: "",
         terms: false,
     });
+
+    useEffect(() => {
+        const token = localStorage.getItem("token");
+        const user = localStorage.getItem("user");
+
+        if (token && user) {
+            const parsedUser = JSON.parse(user);
+
+            if (parsedUser.role === "admin") {
+                navigate("/admin/dashboard", { replace: true });
+            } else {
+                navigate("/user/dashboard", { replace: true });
+            }
+        }
+    }, [navigate]);
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;

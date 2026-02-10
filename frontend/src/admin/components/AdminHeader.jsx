@@ -1,35 +1,70 @@
 import {
     Flex,
-    IconButton,
-    Button
+    Avatar,
+    Menu,
+    MenuButton,
+    MenuList,
+    MenuItem,
+    Text,
+    HStack,
+    Box,
+    Button,
 } from "@chakra-ui/react";
-import { BellIcon, HamburgerIcon } from "@chakra-ui/icons";
+import { useNavigate } from "react-router-dom";
 
-const AdminHeader = ({ onOpen }) => {
+const AdminHeader = () => {
+    const navigate = useNavigate();
+
+    const admin = {
+        name: "Admin",
+        avatar: "",
+    };
+
+    const handleLogout = () => {
+        localStorage.removeItem("token");
+        navigate("/login");
+    };
+
     return (
         <Flex
             bg="white"
-            px={4}
+            px={6}
             py={4}
             align="center"
-            justify="end"
+            justify="space-between"
             borderBottom="1px solid"
             borderColor="gray.100"
         >
-            <IconButton
-                icon={<HamburgerIcon />}
-                display={{ base: "inline-flex", md: "none" }}
-                onClick={onOpen}
-                variant="ghost"
-                aria-label="open menu"
-            />
+            {/* ===== LEFT: LOGO ===== */}
+            <Text
+                fontSize="xl"
+                fontWeight="bold"
+                color="teal.500"
+                cursor="pointer"
+                onClick={() => navigate("/admin/dashboard")}
+            >
+                Admin Panel
+            </Text>
 
-            <Flex gap={3}>
-                <IconButton icon={<BellIcon />} variant="ghost" />
-                <Button variant="primary" size="sm">
-                    + New Session
-                </Button>
-            </Flex>
+            {/* ===== RIGHT: AVATAR MENU ===== */}
+            <Menu>
+                <MenuButton>
+                    <HStack spacing={3}>
+                        <Text fontWeight="medium">{admin.name}</Text>
+                        <Avatar
+                            size="sm"
+                            name={admin.name}
+                            src={admin.avatar}
+                        />
+                    </HStack>
+                </MenuButton>
+
+                <MenuList>
+                    <MenuItem onClick={handleLogout} color="red.500">
+                        Logout
+                    </MenuItem>
+                </MenuList>
+            </Menu>
         </Flex>
     );
 };
