@@ -1,5 +1,6 @@
 // components/OfferCard.jsx
 import { Box, Button, Text, Badge, Flex } from "@chakra-ui/react";
+import { Link } from "react-router-dom";
 
 const OfferCard = () => {
     return (
@@ -23,7 +24,7 @@ const OfferCard = () => {
             </Text>
 
             <Flex mt={6}>
-                <Button colorScheme="teal" rounded="full" px={6}>
+                <Button as={Link} to="/user/book-slot" colorScheme="teal" rounded="full" px={6}>
                     Claim Offer
                 </Button>
             </Flex>

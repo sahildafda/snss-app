@@ -21,7 +21,6 @@ import {
 } from "@chakra-ui/react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import AuthLayout from "../layouts/AuthLayout";
-import api from "../services/api";
 import { FaMale, FaFemale } from "react-icons/fa";
 
 const Register = () => {
@@ -146,7 +145,7 @@ const Register = () => {
 
         try {
             setLoading(true);
-            debugger;
+
             await api.post("/auth/register/verify", {
                 email: form.email,
                 otp,

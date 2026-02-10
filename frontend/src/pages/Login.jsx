@@ -7,7 +7,7 @@ import {
     Heading,
     useToast,
 } from "@chakra-ui/react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthLayout from "../layouts/AuthLayout";
 import api from "../services/api";
@@ -19,6 +19,14 @@ const Login = () => {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
+
+    // ✅ REDIRECT IF TOKEN EXISTS
+    useEffect(() => {
+        const token = localStorage.getItem("token");
+        if (token) {
+            navigate("/user/dashboard", { replace: true });
+        }
+    }, [navigate]);
 
     const handleLogin = async () => {
         if (!email || !password) {

@@ -83,7 +83,7 @@ const counsellingBookingSchema = new mongoose.Schema(
         // Booking Status
         status: {
             type: String,
-            enum: ["Pending", "Approved", "Rejected"],
+            enum: ["Pending", "Approved", "Rejected", "Completed"],
             default: "Pending",
         },
 

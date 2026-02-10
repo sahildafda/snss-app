@@ -1,16 +1,36 @@
 const multer = require("multer");
 const path = require("path");
+const fs = require("fs");
+
+// Ensure folders exist
+const createFolder = (folderPath) => {
+    if (!fs.existsSync(folderPath)) {
+        fs.mkdirSync(folderPath, { recursive: true });
+    }
+};
+
+createFolder("uploads/payments");
+createFolder("uploads/identity");
 
 // Storage config
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {
-        cb(null, "uploads/payments");
+        if (file.fieldname === "paymentScreenshot") {
+            cb(null, "uploads/payments");
+        } else if (file.fieldname === "identityProofImage") {
+            cb(null, "uploads/identity");
+        } else {
+            cb(null, "uploads");
+        }
     },
     filename: function (req, file, cb) {
-        cb(
-            null,
-            `payment-${Date.now()}${path.extname(file.originalname)}`
-        );
+        const uniqueName =
+            file.fieldname +
+            "-" +
+            Date.now() +
+            path.extname(file.originalname);
+
+        cb(null, uniqueName);
     },
 });
 
@@ -25,13 +45,13 @@ const fileFilter = (req, file, cb) => {
     if (ext && mime) {
         cb(null, true);
     } else {
-        cb(new Error("Only image files are allowed"));
+        cb(new Error("Only image files are allowed (jpeg, jpg, png)"));
     }
 };
 
 const upload = multer({
     storage,
-    limits: { fileSize: 2 * 1024 * 1024 }, // 2MB
+    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
     fileFilter,
 });
 

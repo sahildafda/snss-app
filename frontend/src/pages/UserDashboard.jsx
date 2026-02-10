@@ -4,103 +4,210 @@ import {
     Heading,
     Text,
     Button,
-    SimpleGrid,
-    VStack
+    VStack,
+    HStack,
+    Divider,
+    Spinner,
+    Center,
+    Badge,
+    useToast,
 } from "@chakra-ui/react";
+import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import Navbar from "../components/Navbar";
 import OfferCard from "../components/OfferCard";
 import SessionTable from "../components/SessionTable";
-import ResourceCard from "../components/ResourceCard";
-import { useNavigate } from "react-router-dom";
+import api from "../services/api";
+
+const MotionBox = motion(Box);
+
+const fadeUp = {
+    hidden: { opacity: 0, y: 40 },
+    visible: { opacity: 1, y: 0 },
+};
 
 const UserDashboard = () => {
     const navigate = useNavigate();
     const user = { name: "Rohan" };
+    const toast = useToast();
 
-    const sessions = [
-        {
-            date: "Oct 24, 2024",
-            time: "04:30 PM",
-            counselor: "Dr. Priya Sharma",
-            type: "Relationship Therapy",
-            status: "Completed"
+    const [bookings, setBookings] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    // ================= FETCH BOOKINGS =================
+    useEffect(() => {
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+            navigate("/login", { replace: true });
+            return;
         }
-    ];
+
+        const fetchBookings = async () => {
+            try {
+                const res = await api.get("/bookings", {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                });
+                debugger;
+                if (res.data.success) {
+                    setBookings(res.data.bookings);
+                }
+                else {
+                    toast({
+                        title: "Failed to fetch bookings",
+                        description: res.data.message || "Something went wrong",
+                        status: "error",
+                        position: "top",
+                    });
+                }
+
+            } catch (error) {
+                if (error.response?.status === 401) {
+                    localStorage.removeItem("token");
+                    navigate("/login", { replace: true });
+                }
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchBookings();
+    }, [navigate]);
+
+    // ================= DERIVED DATA =================
+    const sessions = bookings.map((b) => ({
+        date: new Date(b.createdAt).toLocaleDateString(),
+        time: new Date(b.createdAt).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+        }),
+        counselor: b.counsellorName || "Assigned Soon",
+        type: b.issueType,
+        status: b.status || "Pending",
+    }));
+
+    const upcomingSession = bookings.find(
+        (b) => b.status === "Approved"
+    );
 
     return (
-        <Box bg="gray.50" minH="100vh">
-            <Navbar user={user} />
+        <Box position="relative" bg="#f7fafc" minH="100vh" overflow="hidden">
+
+            {/* ===== BACKGROUND BLUR ===== */}
+            <Box
+                position="absolute"
+                top="-100px"
+                left="-100px"
+                w="300px"
+                h="300px"
+                bg="teal.200"
+                filter="blur(120px)"
+                opacity="0.3"
+                borderRadius="full"
+            />
 
             <Box
-                maxW="7xl"
-                mx="auto"
-                px={{ base: 4, md: 6 }}   // responsive padding
-                mt={{ base: 4, md: 8 }}
-            >
-                {/* Welcome Section */}
-                <VStack align="start" spacing={2}>
-                    <Heading size={{ base: "md", md: "lg" }}>
-                        Welcome back, {user.name}
-                    </Heading>
-                    <Text color="teal.500" fontSize={{ base: "sm", md: "md" }}>
-                        Your path to emotional harmony continues here.
-                    </Text>
-                </VStack>
+                position="absolute"
+                bottom="-120px"
+                right="-120px"
+                w="350px"
+                h="350px"
+                bg="purple.200"
+                filter="blur(140px)"
+                opacity="0.25"
+                borderRadius="full"
+            />
 
-                {/* Offer Card */}
-                <Box mt={{ base: 6, md: 8 }}>
-                    <OfferCard />
+            <Navbar user={user} />
+
+            <Box maxW="7xl" mx="auto" px={{ base: 4, md: 6 }} py={8}>
+
+                {/* ================= HERO ================= */}
+                <MotionBox
+                    variants={fadeUp}
+                    initial="hidden"
+                    animate="visible"
+                    transition={{ duration: 0.6 }}
+                    bg="whiteAlpha.700"
+                    backdropFilter="blur(10px)"
+                    p={{ base: 6, md: 8 }}
+                    rounded="3xl"
+                    shadow="lg"
+                >
+                    <HStack
+                        flexDirection={["column", "row"]}
+                        spacing={6}
+                        justify="space-between"
+                        w="full"
+                    >
+                        <VStack align="start">
+                            <Heading size="lg">
+                                Welcome back, {user.name} 🌿
+                            </Heading>
+
+                            {upcomingSession && (
+                                <Badge colorScheme="teal">
+                                    Upcoming Session Approved
+                                </Badge>
+                            )}
+                        </VStack>
+
+                        <Button
+                            size="lg"
+                            bgGradient="linear(to-r, teal.400, teal.500)"
+                            color="white"
+                            rounded="full"
+                            px={10}
+                            onClick={() => navigate("/user/book-slot")}
+                        >
+                            Book a New Session
+                        </Button>
+                    </HStack>
+                </MotionBox>
+
+                <Divider my={4} />
+
+                {/* ================= OFFER ================= */}
+                <OfferCard />
+
+                {/* ================= SESSION TABLE ================= */}
+                <Box mt={12}>
+                    {loading ? (
+                        <Center py={10}>
+                            <Spinner size="lg" color="teal.500" />
+                        </Center>
+                    ) : sessions.length === 0 ? (
+                        <Center py={10}>
+                            <Text color="gray.500">
+                                No sessions booked yet.
+                            </Text>
+                        </Center>
+                    ) : (
+                        <SessionTable sessions={sessions} />
+                    )}
                 </Box>
 
-                {/* Book Session CTA */}
-                <Box
+                {/* ================= AFFIRMATION ================= */}
+                <MotionBox
+                    variants={fadeUp}
+                    initial="hidden"
+                    animate="visible"
+                    transition={{ delay: 0.4, duration: 0.6 }}
+                    mt={16}
+                    bg="whiteAlpha.800"
+                    backdropFilter="blur(6px)"
+                    p={8}
+                    rounded="3xl"
                     textAlign="center"
-                    mt={{ base: 8, md: 10 }}
+                    shadow="md"
                 >
-                    <Button
-                        colorScheme="teal"
-                        size={{ base: "md", md: "lg" }}
-                        rounded="full"
-                        px={{ base: 8, md: 10 }}
-                        w={{ base: "100%", sm: "auto" }} // full width on mobile
-                        onClick={() => navigate("/user/book-slot")}
-                    >
-                        📅 Book a New Session
-                    </Button>
-
-                    <Text
-                        fontSize="sm"
-                        color="gray.500"
-                        mt={2}
-                    >
-                        Next available slot: Tomorrow, 10:00 AM
+                    <Text fontSize="lg" fontStyle="italic" color="gray.600">
+                        “Empathy turns conversations into connection.”
                     </Text>
-                </Box>
-
-                {/* Sessions */}
-                <Box mt={{ base: 8, md: 10 }}>
-                    <SessionTable sessions={sessions} />
-                </Box>
-
-                {/* Optional Resources Section */}
-                <SimpleGrid
-                    columns={{ base: 1, md: 3 }}
-                    spacing={6}
-                    mt={{ base: 8, md: 10 }}
-                >
-                    <ResourceCard
-                        title="Healing Articles"
-                        desc="Curated insights on emotional wellbeing."
-                    />
-                    <ResourceCard
-                        title="Self-Care Tools"
-                        desc="Exercises to manage stress and anxiety."
-                    />
-                    <ResourceCard
-                        title="Support Groups"
-                        desc="Connect with others on a similar journey."
-                    />
-                </SimpleGrid>
+                </MotionBox>
             </Box>
         </Box>
     );
