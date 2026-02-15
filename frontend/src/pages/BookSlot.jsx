@@ -35,6 +35,7 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const BookSlot = () => {
     const toast = useToast();
     const navigate = useNavigate();
+    const [isFreeEligible, setIsFreeEligible] = useState(false);
 
     /* ================= SESSION ================= */
     const storedUser = localStorage.getItem("user");
@@ -98,7 +99,7 @@ const BookSlot = () => {
                 fullName: user.name,
             }));
         }
-    }, [user]);
+    }, []);
 
     /* ================= HANDLERS ================= */
     const handleChange = (e) => {
@@ -126,24 +127,56 @@ const BookSlot = () => {
 
     const validateBeforePayment = () => {
         const newErrors = {};
-        if (!formData.fullName) newErrors.fullName = "Required";
+
+        if (!formData.fullName)
+            newErrors.fullName = "Full name is required";
+
+        if (!formData.religion)
+            newErrors.religion = "Religion is required";
+
+        if (!formData.caste)
+            newErrors.caste = "Caste is required";
+
+        if (!formData.identityProofNumber)
+            newErrors.identityProofNumber = "Identity proof number is required";
+
         if (!formData.identityProofImage)
-            newErrors.identityProofImage = "Identity proof required";
+            newErrors.identityProofImage = "Identity proof image is required";
+
+        if (!formData.issueType)
+            newErrors.issueType = "Issue type is required";
+
+        if (!formData.issueSince)
+            newErrors.issueSince = "Issue duration is required";
+
+        if (!formData.counsellingMode)
+            newErrors.counsellingMode = "Counselling mode is required";
+
+        // Partner validation (only if selected)
+        if (formData.issueType === "Partner Issue") {
+            if (!formData.partnerName)
+                newErrors.partnerName = "Partner name is required";
+
+            if (!formData.partnerAge)
+                newErrors.partnerAge = "Partner age is required";
+        }
+
         setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
+
+        if (Object.keys(newErrors).length > 0) {
+            toast({
+                title: "Please fill all required fields",
+                status: "error",
+                duration: 3000,
+                isClosable: true,
+            });
+            return false;
+        }
+
+        return true;
     };
 
     const handleSubmit = async () => {
-        const newErrors = {};
-        if (!formData.transactionId)
-            newErrors.transactionId = "Transaction ID required";
-        if (!formData.paymentDateTime)
-            newErrors.paymentDateTime = "Payment date required";
-        if (!formData.paymentScreenshot)
-            newErrors.paymentScreenshot = "Payment screenshot required";
-
-        setErrors(newErrors);
-        if (Object.keys(newErrors).length > 0) return;
 
         const token = localStorage.getItem("token");
         if (!token) {
@@ -153,6 +186,32 @@ const BookSlot = () => {
                 status: "warning",
             });
             navigate("/login");
+            return;
+        }
+
+        const newErrors = {};
+
+        // Only validate payment if NOT free
+        if (!isFreeEligible) {
+            if (!formData.transactionId?.trim())
+                newErrors.transactionId = "Transaction ID is required";
+
+            if (!formData.paymentDateTime)
+                newErrors.paymentDateTime = "Payment date & time is required";
+
+            if (!formData.paymentScreenshot)
+                newErrors.paymentScreenshot = "Payment screenshot is required";
+        }
+
+        setErrors(newErrors);
+
+        if (Object.keys(newErrors).length > 0) {
+            toast({
+                title: "Please complete payment details",
+                status: "error",
+                duration: 3000,
+                isClosable: true,
+            });
             return;
         }
 
@@ -177,7 +236,7 @@ const BookSlot = () => {
                 data.append("userId", user.id);
             }
 
-            await api.post("/bookings/create", data, {
+            const response = await api.post("/bookings/create", data, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                     "Content-Type": "multipart/form-data",
@@ -185,12 +244,37 @@ const BookSlot = () => {
             });
 
             closePaymentModal();
+
+            if (response.data.isFree) {
+                toast({
+                    title: "🎉 Free Session Booked!",
+                    description: "You received a complimentary counselling session.",
+                    status: "success",
+                });
+            }
+
             openSuccessModal();
+
         } catch (error) {
             toast({
                 title: error.response?.data?.message || "Something went wrong",
                 status: "error",
             });
+        }
+    };
+
+    const checkFreeEligibility = async () => {
+        try {
+            const token = localStorage.getItem("token");
+
+            const res = await api.get("/bookings/check-free", {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+
+            setIsFreeEligible(res.data.isFreeEligible);
+            return res.data.isFreeEligible;
+        } catch (error) {
+            return false;
         }
     };
 
@@ -225,15 +309,19 @@ const BookSlot = () => {
                                 </FormErrorMessage>
                             </FormControl>
 
-                            <FormControl>
+                            <FormControl isInvalid={errors.religion}>
                                 <FormLabel>Religion</FormLabel>
                                 <Input name="religion" onChange={handleChange} />
+                                <FormErrorMessage>{errors.religion}</FormErrorMessage>
                             </FormControl>
 
-                            <FormControl>
+
+                            <FormControl isInvalid={errors.caste}>
                                 <FormLabel>Caste</FormLabel>
                                 <Input name="caste" onChange={handleChange} />
+                                <FormErrorMessage>{errors.caste}</FormErrorMessage>
                             </FormControl>
+
                         </SimpleGrid>
 
                         <Divider />
@@ -253,12 +341,10 @@ const BookSlot = () => {
                                 </Select>
                             </FormControl>
 
-                            <FormControl>
+                            <FormControl isInvalid={errors.identityProofNumber}>
                                 <FormLabel>Identity Proof Number</FormLabel>
-                                <Input
-                                    name="identityProofNumber"
-                                    onChange={handleChange}
-                                />
+                                <Input name="identityProofNumber" onChange={handleChange} />
+                                <FormErrorMessage>{errors.identityProofNumber}</FormErrorMessage>
                             </FormControl>
 
                             <FormControl isInvalid={errors.identityProofImage}>
@@ -278,7 +364,7 @@ const BookSlot = () => {
                         <Divider />
                         <Heading size="sm">Issue Details</Heading>
 
-                        <FormControl>
+                        <FormControl isInvalid={errors.issueType}>
                             <FormLabel>Issue Type</FormLabel>
                             <Select name="issueType" onChange={handleChange}>
                                 <option value="">Select</option>
@@ -287,27 +373,37 @@ const BookSlot = () => {
                                 <option value="Personal Stress">Personal Stress</option>
                                 <option value="Other">Other</option>
                             </Select>
+                            <FormErrorMessage>{errors.issueType}</FormErrorMessage>
                         </FormControl>
 
                         {formData.issueType === "Partner Issue" && (
                             <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
-                                <Input
-                                    name="partnerName"
-                                    placeholder="Partner Name"
-                                    onChange={handleChange}
-                                />
-                                <Input
-                                    type="number"
-                                    name="partnerAge"
-                                    placeholder="Partner Age"
-                                    onChange={handleChange}
-                                />
+                                <FormControl isInvalid={errors.partnerName}>
+                                    <Input
+                                        name="partnerName"
+                                        placeholder="Partner Name"
+                                        onChange={handleChange}
+                                    />
+                                    <FormErrorMessage>{errors.partnerName}</FormErrorMessage>
+                                </FormControl>
+
+                                <FormControl isInvalid={errors.partnerAge}>
+                                    <Input
+                                        type="number"
+                                        name="partnerAge"
+                                        placeholder="Partner Age"
+                                        onChange={handleChange}
+                                    />
+                                    <FormErrorMessage>{errors.partnerAge}</FormErrorMessage>
+                                </FormControl>
+
                             </SimpleGrid>
                         )}
 
-                        <FormControl>
+                        <FormControl isInvalid={errors.issueSince}>
                             <FormLabel>Issue Since</FormLabel>
                             <Input name="issueSince" onChange={handleChange} />
+                            <FormErrorMessage>{errors.issueSince}</FormErrorMessage>
                         </FormControl>
 
                         <FormControl>
@@ -318,26 +414,39 @@ const BookSlot = () => {
                             />
                         </FormControl>
 
-                        <FormControl>
+                        <FormControl isInvalid={errors.counsellingMode}>
                             <FormLabel>Counselling Mode</FormLabel>
-                            <Select
-                                name="counsellingMode"
-                                onChange={handleChange}
-                            >
+                            <Select name="counsellingMode" onChange={handleChange}>
                                 <option value="">Select</option>
                                 <option value="Online">Online</option>
                                 <option value="Offline">Offline</option>
                             </Select>
+                            <FormErrorMessage>{errors.counsellingMode}</FormErrorMessage>
                         </FormControl>
+
+                        <Text fontSize="sm" color="gray.500" mt={2}>
+                            Note: Counselling sessions are conducted in Hindi or Gujarati only.
+                        </Text>
 
                         <Button
                             mt={6}
                             size="lg"
                             colorScheme="teal"
                             rounded="full"
-                            onClick={() =>
-                                validateBeforePayment() && openQRModal()
-                            }
+                            onClick={async () => {
+                                if (!validateBeforePayment()) return;
+
+                                const eligible = await checkFreeEligibility();
+
+                                if (eligible) {
+                                    // Direct booking (no payment)
+                                    setIsFreeEligible(true);
+                                    handleSubmit();
+                                } else {
+                                    setIsFreeEligible(false);
+                                    openQRModal();
+                                }
+                            }}
                         >
                             Proceed to Payment
                         </Button>
@@ -387,16 +496,30 @@ const BookSlot = () => {
                     <ModalCloseButton />
                     <ModalBody>
                         <VStack spacing={4}>
-                            <Input
-                                name="transactionId"
-                                placeholder="Transaction ID"
-                                onChange={handleChange}
-                            />
-                            <Input
-                                type="datetime-local"
-                                name="paymentDateTime"
-                                onChange={handleChange}
-                            />
+                            <FormControl isInvalid={errors.transactionId}>
+                                <FormLabel>Transaction ID</FormLabel>
+                                <Input
+                                    name="transactionId"
+                                    placeholder="Transaction ID"
+                                    onChange={handleChange}
+                                />
+                                <FormErrorMessage>
+                                    {errors.transactionId}
+                                </FormErrorMessage>
+                            </FormControl>
+
+                            <FormControl isInvalid={errors.paymentDateTime}>
+                                <FormLabel>Payment Date & Time</FormLabel>
+                                <Input
+                                    type="datetime-local"
+                                    name="paymentDateTime"
+                                    onChange={handleChange}
+                                />
+                                <FormErrorMessage>
+                                    {errors.paymentDateTime}
+                                </FormErrorMessage>
+                            </FormControl>
+
                             <FormControl isInvalid={errors.paymentScreenshot}>
                                 <FormLabel>Upload Payment Screenshot</FormLabel>
                                 <Input

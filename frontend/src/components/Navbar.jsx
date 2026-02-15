@@ -8,10 +8,12 @@ import {
     Menu,
     MenuButton,
     MenuList,
-    MenuItem
+    MenuItem,
+    Image
 } from "@chakra-ui/react";
 import { FiLogOut } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 const Navbar = ({ user }) => {
     const navigate = useNavigate();
@@ -31,10 +33,10 @@ const Navbar = ({ user }) => {
         >
             <Flex justify="space-between" align="center">
                 {/* Logo */}
-                <HStack spacing={8}>
-                    <Text fontSize="lg" fontWeight="bold" color="teal.500">
-                        🩵 Sarthi
-                    </Text>
+                <HStack spacing={3} as={Link} to="/user/dashboard" _hover={{ textDecoration: "none" }}>
+                    <Image src="/sarthi-logo.png" width={9} />
+                    <Text fontSize="2xl" fontWeight="bold" fontFamily="'Playfair Display', serif" color="teal.500">
+                        Sarthi</Text>
                 </HStack>
 
                 {/* Avatar Menu */}

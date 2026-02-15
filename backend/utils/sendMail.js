@@ -1,6 +1,7 @@
 const nodemailer = require("nodemailer");
 
 const sendMail = async (to, subject, html) => {
+    console.log(process.env.EMAIL_USER, process.env.EMAIL_PASS);
     const transporter = nodemailer.createTransport({
         service: "gmail",
         auth: {

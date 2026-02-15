@@ -9,6 +9,7 @@ import {
     HStack,
     Box,
     Button,
+    Image,
 } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
 
@@ -35,16 +36,19 @@ const AdminHeader = () => {
             borderBottom="1px solid"
             borderColor="gray.100"
         >
-            {/* ===== LEFT: LOGO ===== */}
-            <Text
-                fontSize="xl"
-                fontWeight="bold"
-                color="teal.500"
-                cursor="pointer"
-                onClick={() => navigate("/admin/dashboard")}
-            >
-                Admin Panel
-            </Text>
+            <HStack direction="row" align="center" spacing={4}>
+                <Image src="/sarthi-logo.png" width={9} />
+                {/* ===== LEFT: LOGO ===== */}
+                <Text
+                    fontSize="xl"
+                    fontWeight="bold"
+                    color="teal.500"
+                    cursor="pointer"
+                    onClick={() => navigate("/admin/dashboard")}
+                >
+                    Sarthi, Admin
+                </Text>
+            </HStack>
 
             {/* ===== RIGHT: AVATAR MENU ===== */}
             <Menu>

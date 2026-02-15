@@ -5,6 +5,7 @@ import UserDashboard from "./pages/UserDashboard";
 import BookSlot from "./pages/BookSlot";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import AdminDashboard from "./admin/pages/AdminDashboard";
+import AdminProtectedRoute from "./routes/AdminProtectedRoute";
 
 function App() {
   return (
@@ -33,7 +34,7 @@ function App() {
         }
       />
 
-      <Route path="/admin/*" element={<AdminDashboard />} />
+      <Route path="/admin/*" element={<AdminProtectedRoute><AdminDashboard /></AdminProtectedRoute>} />
 
       {/* Catch all */}
       <Route path="*" element={<Navigate to="/login" />} />

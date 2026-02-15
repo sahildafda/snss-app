@@ -18,10 +18,13 @@ import {
     ModalFooter,
     PinInput,
     PinInputField,
+    FormControl,
+    FormLabel
 } from "@chakra-ui/react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import AuthLayout from "../layouts/AuthLayout";
 import { FaMale, FaFemale } from "react-icons/fa";
+import api from "../services/api";
 
 const Register = () => {
     const [step, setStep] = useState(1);
@@ -122,7 +125,6 @@ const Register = () => {
         try {
             setLoading(true);
 
-            // 🔹 STEP 1: Send OTP
             await api.post("/auth/register/initiate", {
                 email: form.email,
             });
@@ -194,6 +196,7 @@ const Register = () => {
             subtitle="Start your journey toward healthier relationships."
         >
             <Box>
+
                 {/* Progress */}
                 <Box mb={6}>
                     <HStack justify="space-between" mb={1}>
@@ -206,6 +209,7 @@ const Register = () => {
                             {step === 3 && "Security"}
                         </Text>
                     </HStack>
+
                     <Progress
                         value={(step / 3) * 100}
                         size="sm"
@@ -218,11 +222,11 @@ const Register = () => {
                             },
                         }}
                     />
-
                 </Box>
 
                 {/* FORM */}
                 <Stack spacing={6}>
+
                     {step === 1 && (
                         <>
                             <Text fontWeight="600">Personal Information</Text>
@@ -242,28 +246,41 @@ const Register = () => {
                                     value={form.email}
                                 />
 
-                                <HStack>
-                                    <Input
-                                        name="mobile"
-                                        placeholder="Mobile Number"
-                                        onChange={handleChange}
-                                        value={form.mobile}
-                                    />
-                                    <Input
-                                        name="dob"
-                                        type="date"
-                                        onChange={handleChange}
-                                        value={form.dob}
-                                    />
+                                {/* ✅ UPDATED MOBILE + DOB SECTION */}
+                                <HStack align="flex-start" spacing={4}>
+                                    <FormControl>
+                                        <FormLabel fontSize="sm" fontWeight="600">
+                                            Mobile Number
+                                        </FormLabel>
+                                        <Input
+                                            name="mobile"
+                                            placeholder="Enter mobile number"
+                                            onChange={handleChange}
+                                            value={form.mobile}
+                                        />
+                                    </FormControl>
+
+                                    <FormControl>
+                                        <FormLabel fontSize="sm" fontWeight="600">
+                                            Date of Birth
+                                        </FormLabel>
+                                        <Input
+                                            name="dob"
+                                            type="date"
+                                            max={new Date().toISOString().split("T")[0]}
+                                            onChange={handleChange}
+                                            value={form.dob}
+                                        />
+                                    </FormControl>
                                 </HStack>
 
+                                {/* Gender */}
                                 <Box>
                                     <Text fontSize="sm" fontWeight="600" mb={2}>
                                         Gender
                                     </Text>
 
                                     <HStack spacing={4}>
-                                        {/* Male */}
                                         <Flex
                                             flex="1"
                                             align="center"
@@ -288,7 +305,6 @@ const Register = () => {
                                             Male
                                         </Flex>
 
-                                        {/* Female */}
                                         <Flex
                                             flex="1"
                                             align="center"
@@ -314,7 +330,6 @@ const Register = () => {
                                         </Flex>
                                     </HStack>
                                 </Box>
-
                             </Stack>
                         </>
                     )}
@@ -386,7 +401,6 @@ const Register = () => {
                         )}
                     </HStack>
 
-                    {/* LOGIN LINK */}
                     <Text fontSize="sm" textAlign="center">
                         Already have an account?{" "}
                         <Text as={RouterLink} to="/login" color="brand.500" fontWeight="600">
@@ -396,6 +410,7 @@ const Register = () => {
                 </Stack>
             </Box>
 
+            {/* OTP MODAL REMAINS SAME */}
             <Modal isOpen={isOtpOpen} onClose={() => { }} isCentered>
                 <ModalOverlay />
                 <ModalContent borderRadius="2xl">
@@ -409,12 +424,7 @@ const Register = () => {
                         </Text>
 
                         <HStack justify="center">
-                            <PinInput
-                                otp
-                                value={otp}
-                                onChange={setOtp}
-                                size="lg"
-                            >
+                            <PinInput otp value={otp} onChange={setOtp} size="lg">
                                 <PinInputField />
                                 <PinInputField />
                                 <PinInputField />

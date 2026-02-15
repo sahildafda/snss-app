@@ -1,11 +1,11 @@
-import { Box, Flex, Heading, Text, HStack, Icon, VStack, Image } from "@chakra-ui/react";
-import { FiHeart } from "react-icons/fi";
+import { Box, Flex, Heading, Text, HStack, VStack, Image } from "@chakra-ui/react";
 import PageTransition from "../components/PageTransition";
 
 const AuthLayout = ({ title, subtitle, children }) => {
     return (
-        <Flex minH="100vh">
-            {/* LEFT SIDE */}
+        <Flex minH="100vh" bg="gray.50">
+
+            {/* LEFT SIDE (DESKTOP ONLY) */}
             <Flex
                 flex="1"
                 bgGradient="linear(to-br, teal.400, teal.600)"
@@ -29,7 +29,6 @@ const AuthLayout = ({ title, subtitle, children }) => {
                             Sambandho na Sangharsh no
                         </Text>
 
-                        {/* Brand Name */}
                         <Heading
                             fontSize="90px"
                             lineHeight="1"
@@ -38,11 +37,9 @@ const AuthLayout = ({ title, subtitle, children }) => {
                         >
                             Sarthi
                         </Heading>
-
                     </VStack>
                 </HStack>
 
-                {/* Gujarati Emotional Line */}
                 <Text
                     fontSize="xl"
                     fontFamily="Poppins"
@@ -52,7 +49,6 @@ const AuthLayout = ({ title, subtitle, children }) => {
                     સંબંધોમાં સમજૂતી, સંવાદ અને સહારો
                 </Text>
 
-                {/* Description */}
                 <Text
                     fontSize="md"
                     maxW="420px"
@@ -64,27 +60,70 @@ const AuthLayout = ({ title, subtitle, children }) => {
             </Flex>
 
             {/* RIGHT SIDE */}
-            <Flex flex="1" align="center" justify="flex-start" px={{ base: 4, md: 10 }} bg="gray.50">
+            <Flex
+                flex="1"
+                align="stretch"
+                justify="center"
+                px={{ base: 0, md: 10 }}
+            >
                 <Box
                     w="100%"
                     maxW="640px"
                     bg="white"
-                    px={6}
-                    py={12}
-                    borderRadius="2xl"
-                    height={"100%"}
+                    minH="100vh"
+                    borderRadius={{ base: "0", md: "2xl" }}
+                    overflow="hidden"
                 >
 
-                    <Heading size="lg" mb={2}>
-                        {title}
-                    </Heading>
-                    <Text color="gray.500" mb={6}>
-                        {subtitle}
-                    </Text>
+                    {/* ✅ MOBILE HEADER */}
+                    <Box
+                        display={{ base: "block", md: "none" }}
+                        bgGradient="linear(to-br, teal.400, teal.600)"
+                        color="white"
+                        px={12}
+                        py={10}
+                    >
+                        <HStack spacing={5} align="center">
+                            <Image src="/sarthi-logo.png" boxSize="52px" />
 
-                    <PageTransition>
-                        {children}
-                    </PageTransition>
+                            <VStack align="start" spacing={0}>
+                                <Text
+                                    fontSize="9px"
+                                    fontFamily="Poppins"
+                                    letterSpacing="wide"
+                                    opacity={0.9}
+                                >
+                                    Sambandho na Sangharsh no
+                                </Text>
+
+                                <Heading
+                                    fontSize="50px"
+                                    lineHeight="1"
+                                    fontFamily="'Playfair Display', serif"
+                                >
+                                    Sarthi
+                                </Heading>
+                            </VStack>
+                        </HStack>
+                    </Box>
+
+                    {/* FORM CONTENT WRAPPER */}
+                    <Box px={{ base: 5, md: 6 }} py={{ base: 6, md: 12 }}>
+
+                        <Heading size="lg" mb={2}>
+                            {title}
+                        </Heading>
+
+                        <Text color="gray.500" mb={6}>
+                            {subtitle}
+                        </Text>
+
+                        <PageTransition>
+                            {children}
+                        </PageTransition>
+
+                    </Box>
+
                 </Box>
             </Flex>
         </Flex>
