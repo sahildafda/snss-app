@@ -4,7 +4,7 @@ const User = require("../models/User");
 
 exports.createBooking = async (req, res) => {
     try {
-        const {
+        let {
             religion,
             caste,
             identityProofType,
@@ -19,6 +19,7 @@ exports.createBooking = async (req, res) => {
             counsellingMode,
         } = req.body;
 
+        amount = Number(req.body.amount);
         /* ================= FREE SLOT LOGIC ================= */
 
         const totalFreeBookings = await CounsellingBooking.countDocuments({
@@ -32,7 +33,6 @@ exports.createBooking = async (req, res) => {
 
         const isFreeEligible =
             totalFreeBookings < 10 && !userExistingFreeBooking;
-
         /* ================= VALIDATIONS ================= */
 
         if (!religion ||
@@ -139,7 +139,7 @@ exports.createBooking = async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
+
         res.status(500).json({
             message: error.message || "Server error",
         });
@@ -286,5 +286,36 @@ exports.updateBookingStatus = async (req, res) => {
         res.status(500).json({
             message: error.message,
         });
+    }
+};
+
+exports.checkFreeEligibility = async (req, res) => {
+    try {
+        const userId = req.user.id;
+
+        // Has user already booked ANY session?
+        const existingBooking = await CounsellingBooking.findOne({
+            user: userId,
+        });
+
+        if (existingBooking) {
+            return res.json({ isFreeEligible: false });
+        }
+
+        // Count total free bookings
+        const totalFreeBookings = await CounsellingBooking.countDocuments({
+            isFree: true,
+        });
+
+        if (totalFreeBookings >= 10) {
+            return res.json({ isFreeEligible: false });
+        }
+
+        // Eligible
+        return res.json({ isFreeEligible: true });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Server error" });
     }
 };

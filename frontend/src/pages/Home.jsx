@@ -152,7 +152,7 @@ export default function Home() {
                             />
                             <Feature
                                 icon={FaUsers}
-                                title="Pre & Post Marriage Guidance"
+                                title="Relationship Guidance"
                                 text="Guidance for couples at every stage of life."
                             />
                         </SimpleGrid>
@@ -160,7 +160,7 @@ export default function Home() {
                 </Container>
             </Box>
 
-            {/* ================= DIRECTOR SECTION ================= */}
+            {/* ================= FOUNDER ================= */}
             <Box bg={lightBg} py={20}>
                 <Container maxW="5xl">
                     <SimpleGrid columns={{ base: 1, md: 2 }} spacing={10} alignItems="center">
@@ -172,21 +172,49 @@ export default function Home() {
                         />
 
                         <VStack align="start" spacing={4}>
-                            <Heading size="lg">Directed By</Heading>
-                            <Heading size="xl" color={brandColor}>
-                                Pareshkumar Vatvecha
-                            </Heading>
-
+                            <Heading size="lg">Founder</Heading>
+                            <VStack gap={0} align="start">
+                                <Heading size="lg" color={brandColor}>
+                                    Adv. Pareshkumar Vatvecha
+                                </Heading>
+                                <Text mt={0} fontSize={"md"} color={brandColor}>Relationship Counselor</Text>
+                            </VStack>
                             <Text fontSize="lg" color="gray.600">
-                                With years of experience in relationship consultancy and
-                                emotional guidance, Pareshkumar Vatvecha has helped numerous
-                                individuals and couples rediscover harmony and trust.
+                                With a deep understanding of human emotions and years of dedicated experience in relationship counselling, Adv. Pareshkumar Vatvecha has guided countless individuals and couples toward clarity, healing, and emotional balance. His approach blends legal insight, psychological understanding, and compassionate listening - creating a rare combination of structure and empathy.
                             </Text>
 
                             <Text color="gray.500">
-                                His vision behind Sarthi is to create a safe, supportive,
-                                and confidential platform where people can openly discuss
-                                their relationship challenges and receive meaningful advice.
+                                He believes that every relationship deserves a second chance when guided with wisdom and honesty. Through Sarthi, his mission is to provide a confidential, respectful, and solution-oriented space where individuals feel heard, understood, and empowered to rebuild trust and harmony in their lives.
+                            </Text>
+                        </VStack>
+                    </SimpleGrid>
+                </Container>
+            </Box>
+
+            {/* ================= OWNER ================= */}
+            <Box bg={lightBg} py={20}>
+                <Container maxW="5xl">
+                    <SimpleGrid columns={{ base: 1, md: 2 }} spacing={10} alignItems="center">
+
+                        <Avatar
+                            size="2xl"
+                            name="Pareshkumar Vatvecha"
+                            src="https://images.unsplash.com/photo-1560250097-0b93528c311a"
+                        />
+
+                        <VStack align="start" spacing={4}>
+                            <Heading size="lg">Owner</Heading>
+                            <VStack gap={0} align="start">
+                                <Heading size="lg" color={brandColor}>
+                                    Vaishali Vatvecha
+                                </Heading>
+                            </VStack>
+                            <Text fontSize="lg" color="gray.600">
+                                Vaishali Vatvecha brings warmth, vision, and nurturing leadership to Sarthi. With a natural ability to connect with people on an emotional level, she ensures that every individual who approaches the platform feels welcomed, valued, and supported throughout their journey.
+                            </Text>
+
+                            <Text color="gray.500">
+                                Her dedication lies in creating a safe and compassionate environment where healing begins with understanding. She strongly believes that guidance must be delivered not just with expertise, but with empathy - and her presence ensures that Sarthi remains a place of comfort, trust, and emotional strength.
                             </Text>
                         </VStack>
                     </SimpleGrid>

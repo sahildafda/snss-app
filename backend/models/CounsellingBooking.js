@@ -42,10 +42,10 @@ const counsellingBookingSchema = new mongoose.Schema(
         additionalNote: { type: String },
 
         payment: {
-            transactionId: { type: String, required: true },
-            paymentDateTime: { type: Date, required: true },
-            paymentScreenshot: { type: String, required: true },
-            amount: { type: Number, required: true },
+            transactionId: { type: String, required: false },
+            paymentDateTime: { type: Date, required: false },
+            paymentScreenshot: { type: String, required: false },
+            amount: { type: Number, required: false },
         },
 
         status: {

@@ -463,7 +463,7 @@ const BookSlot = () => {
                     <ModalBody textAlign="center">
                         <Text mb={4}>Scan the QR code to pay.</Text>
                         <Image
-                            src="/qr-code.png"
+                            src="/qr-code.jpeg"
                             alt="QR"
                             mx="auto"
                             boxSize="250px"

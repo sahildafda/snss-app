@@ -58,6 +58,8 @@ const UserDashboard = () => {
                 });
 
                 if (res.data.success) {
+                    res.data.bookings = res.data.bookings.filter(b => b.user._id === user.id);
+
                     setBookings(res.data.bookings);
                 } else {
                     toast({
