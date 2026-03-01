@@ -19,6 +19,8 @@ const counsellingBookingSchema = new mongoose.Schema(
 
         identityProofNumber: { type: String, required: true },
 
+        identityProofImage: { type: String, required: false },
+
         issueType: {
             type: String,
             enum: [

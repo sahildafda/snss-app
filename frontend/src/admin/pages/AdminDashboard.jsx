@@ -14,7 +14,6 @@ import {
     Tr,
     Th,
     Td,
-    VStack,
     Stack,
     Modal,
     ModalOverlay,
@@ -26,14 +25,17 @@ import {
     useToast,
     Image,
     CloseButton,
+    VStack,
     Divider,
+    Grid,
+    GridItem,
 } from "@chakra-ui/react";
 import { useMemo, useState, useEffect } from "react";
 import AdminHeader from "../components/AdminHeader";
 import api from "../../services/api";
 
 const PAGE_SIZE = 5;
-const BASE_URL = "http://localhost:5000";
+const BASE_URL = import.meta.env.VITE_BASE_URL || "http://localhost:5000";
 
 const AdminDashboard = () => {
     const toast = useToast();
@@ -48,7 +50,6 @@ const AdminDashboard = () => {
 
     const [selectedSession, setSelectedSession] = useState(null);
 
-    // Schedule Modal
     const [isScheduleOpen, setIsScheduleOpen] = useState(false);
     const [selectedBookingId, setSelectedBookingId] = useState(null);
     const [scheduleData, setScheduleData] = useState({
@@ -91,10 +92,9 @@ const AdminDashboard = () => {
             const matchStatus =
                 statusFilter === "All" || s.status === statusFilter;
 
-            const matchSearch =
-                s.user?.name
-                    ?.toLowerCase()
-                    .includes(search.toLowerCase());
+            const matchSearch = s.user?.name
+                ?.toLowerCase()
+                .includes(search.toLowerCase());
 
             return matchStatus && matchSearch;
         });
@@ -116,9 +116,7 @@ const AdminDashboard = () => {
                 `/bookings/${id}/status`,
                 { status: "Rejected" },
                 {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
+                    headers: { Authorization: `Bearer ${token}` },
                 }
             );
 
@@ -142,12 +140,6 @@ const AdminDashboard = () => {
         }
     };
 
-    /* ================= GENERATE MEET LINK ================= */
-    const generateMeetLink = () => {
-        const randomString = Math.random().toString(36).substring(2, 12);
-        return `https://meet.google.com/${randomString}`;
-    };
-
     /* ================= APPROVE WITH SCHEDULING ================= */
     const handleScheduleConfirm = async () => {
         try {
@@ -165,11 +157,10 @@ const AdminDashboard = () => {
                     status: "Approved",
                     scheduledDateTime,
                     adminComment: scheduleData.comment,
+                    counsellingMode: scheduleData.type,
                 },
                 {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
+                    headers: { Authorization: `Bearer ${token}` },
                 }
             );
 
@@ -181,6 +172,7 @@ const AdminDashboard = () => {
                             status: "Approved",
                             scheduledDateTime,
                             adminComment: scheduleData.comment,
+                            counsellingMode: scheduleData.type,
                         }
                         : s
                 )
@@ -192,7 +184,6 @@ const AdminDashboard = () => {
             });
 
             setIsScheduleOpen(false);
-
         } catch {
             toast({
                 title: "Failed to approve",
@@ -210,77 +201,177 @@ const AdminDashboard = () => {
                 ? "red"
                 : "yellow";
 
-    return (
-        <Flex minH="100vh" bg="gray.50">
-            <Box flex="1">
-                <AdminHeader />
+    /* ================= MOBILE CARD VIEW ================= */
+    const MobileSessionCard = ({ session }) => (
+        <Box
+            bg="white"
+            p={4}
+            rounded="lg"
+            shadow="sm"
+            borderWidth="1px"
+            borderColor="gray.200"
+            width={"90vw"}
+        >
+            <VStack align="stretch" spacing={3}>
+                <Flex justify="space-between" align="center">
+                    <Text fontWeight="bold" fontSize="md">
+                        {session.user?.name}
+                    </Text>
+                    <Badge colorScheme={statusColor(session.status)}>
+                        {session.status}
+                    </Badge>
+                </Flex>
 
-                <Box p={6}>
-                    <Heading size="lg" mb={6}>
-                        Session Requests
-                    </Heading>
+                <Divider />
 
-                    {/* FILTER */}
-                    <HStack mb={6} spacing={4}>
-                        <Select
-                            maxW="200px"
-                            value={statusFilter}
-                            onChange={(e) => {
-                                setStatusFilter(e.target.value);
-                                setPage(1);
-                            }}
-                        >
-                            <option value="All">All</option>
-                            <option value="Pending">Pending</option>
-                            <option value="Approved">Approved</option>
-                            <option value="Rejected">Rejected</option>
-                        </Select>
+                <Grid templateColumns="repeat(2, 1fr)" gap={2} fontSize="sm">
+                    <GridItem>
+                        <Text color="gray.600">Booked On:</Text>
+                    </GridItem>
+                    <GridItem>
+                        <Text>{new Date(session.createdAt).toLocaleDateString()}</Text>
+                    </GridItem>
 
-                        <Input
-                            placeholder="Search by client name"
-                            value={search}
-                            onChange={(e) => {
-                                setSearch(e.target.value);
-                                setPage(1);
-                            }}
-                        />
-                    </HStack>
+                    <GridItem>
+                        <Text color="gray.600">Mode:</Text>
+                    </GridItem>
+                    <GridItem>
+                        <Text>{session.counsellingMode}</Text>
+                    </GridItem>
 
-                    {loading ? (
-                        <Spinner size="lg" />
-                    ) : (
+                    <GridItem>
+                        <Text color="gray.600">Issue:</Text>
+                    </GridItem>
+                    <GridItem>
+                        <Text>{session.issueType}</Text>
+                    </GridItem>
+                </Grid>
+
+                <Divider />
+
+                <Stack direction="row" spacing={2}>
+                    <Button
+                        size="sm"
+                        flex={1}
+                        onClick={() => setSelectedSession(session)}
+                    >
+                        View Details
+                    </Button>
+
+                    {session.status === "Pending" && (
                         <>
-                            <Box bg="white" rounded="xl" shadow="sm">
-                                <Table>
-                                    <Thead bg="gray.100">
-                                        <Tr>
-                                            <Th>Client</Th>
-                                            <Th>Booked On</Th>
-                                            <Th>Mode</Th>
-                                            <Th>Status</Th>
-                                            <Th>Actions</Th>
-                                        </Tr>
-                                    </Thead>
-                                    <Tbody>
-                                        {paginatedData.map((r) => (
-                                            <Tr key={r._id}>
-                                                <Td>{r.user?.name}</Td>
-                                                <Td>
-                                                    {new Date(r.createdAt).toLocaleString()}
-                                                </Td>
-                                                <Td>{r.counsellingMode}</Td>
-                                                <Td>
-                                                    <Badge colorScheme={statusColor(r.status)}>
-                                                        {r.status}
-                                                    </Badge>
-                                                </Td>
-                                                <Td>
+                            <Button
+                                size="sm"
+                                colorScheme="green"
+                                flex={1}
+                                isLoading={updatingId === session._id}
+                                onClick={() => {
+                                    setSelectedBookingId(session._id);
+                                    setIsScheduleOpen(true);
+                                }}
+                            >
+                                Approve
+                            </Button>
+
+                            <Button
+                                size="sm"
+                                colorScheme="red"
+                                variant="outline"
+                                isLoading={updatingId === session._id}
+                                onClick={() => rejectBooking(session._id)}
+                            >
+                                Reject
+                            </Button>
+                        </>
+                    )}
+                </Stack>
+            </VStack>
+        </Box>
+    );
+
+    return (
+        <Flex minH="100vh" bg="gray.50" direction="column">
+            <AdminHeader />
+
+            <Box flex="1" p={{ base: 3, sm: 4, md: 6 }}>
+                <Heading size={{ base: "md", md: "lg" }} mb={{ base: 4, md: 6 }}>
+                    Session Requests
+                </Heading>
+
+                {/* FILTER */}
+                <Stack
+                    direction={{ base: "column", sm: "row" }}
+                    mb={{ base: 4, md: 6 }}
+                    spacing={{ base: 3, sm: 4 }}
+                >
+                    <Select
+                        maxW={{ base: "100%", sm: "200px" }}
+                        value={statusFilter}
+                        onChange={(e) => {
+                            setStatusFilter(e.target.value);
+                            setPage(1);
+                        }}
+                        size={{ base: "md", md: "md" }}
+                    >
+                        <option value="All">All Status</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Rejected">Rejected</option>
+                    </Select>
+
+                    <Input
+                        placeholder="Search by client name"
+                        value={search}
+                        onChange={(e) => {
+                            setSearch(e.target.value);
+                            setPage(1);
+                        }}
+                        size={{ base: "md", md: "md" }}
+                    />
+                </Stack>
+
+                {loading ? (
+                    <Flex justify="center" align="center" minH="200px">
+                        <Spinner size="xl" color="teal.500" />
+                    </Flex>
+                ) : (
+                    <>
+                        {/* Desktop Table View */}
+                        <Box
+                            bg="white"
+                            rounded="xl"
+                            shadow="sm"
+                            overflowX="auto"
+                            display={{ base: "none", lg: "block" }}
+                        >
+                            <Table size="md" minW="750px">
+                                <Thead bg="gray.100">
+                                    <Tr>
+                                        <Th>Client</Th>
+                                        <Th>Booked On</Th>
+                                        <Th>Mode</Th>
+                                        <Th>Status</Th>
+                                        <Th>Actions</Th>
+                                    </Tr>
+                                </Thead>
+                                <Tbody>
+                                    {paginatedData.map((r) => (
+                                        <Tr key={r._id}>
+                                            <Td>{r.user?.name}</Td>
+                                            <Td>
+                                                {new Date(r.createdAt).toLocaleString()}
+                                            </Td>
+                                            <Td>{r.counsellingMode}</Td>
+                                            <Td>
+                                                <Badge colorScheme={statusColor(r.status)}>
+                                                    {r.status}
+                                                </Badge>
+                                            </Td>
+                                            <Td>
+                                                <Stack direction="row" spacing={2}>
                                                     <Button
                                                         size="sm"
-                                                        mr={2}
-                                                        onClick={() =>
-                                                            setSelectedSession(r)
-                                                        }
+                                                        onClick={() => setSelectedSession(r)}
                                                     >
                                                         View
                                                     </Button>
@@ -290,7 +381,6 @@ const AdminDashboard = () => {
                                                             <Button
                                                                 size="sm"
                                                                 colorScheme="green"
-                                                                mr={2}
                                                                 isLoading={updatingId === r._id}
                                                                 onClick={() => {
                                                                     setSelectedBookingId(r._id);
@@ -299,212 +389,563 @@ const AdminDashboard = () => {
                                                             >
                                                                 Approve
                                                             </Button>
+
                                                             <Button
                                                                 size="sm"
                                                                 colorScheme="red"
                                                                 variant="outline"
                                                                 isLoading={updatingId === r._id}
-                                                                onClick={() =>
-                                                                    rejectBooking(r._id)
-                                                                }
+                                                                onClick={() => rejectBooking(r._id)}
                                                             >
                                                                 Reject
                                                             </Button>
                                                         </>
                                                     )}
-                                                </Td>
-                                            </Tr>
-                                        ))}
-                                    </Tbody>
-                                </Table>
-                            </Box>
+                                                </Stack>
+                                            </Td>
+                                        </Tr>
+                                    ))}
+                                </Tbody>
+                            </Table>
+                        </Box>
 
-                            {/* ================= PAGINATION ================= */}
-                            {totalPages > 1 && (
-                                <Flex
-                                    justify="space-between"
-                                    align="center"
-                                    mt={4}
-                                    p={4}
-                                    bg="white"
-                                    rounded="xl"
-                                    shadow="sm"
+                        {/* Mobile Card View */}
+                        <VStack
+                            spacing={3}
+                            display={{ base: "flex", lg: "none" }}
+                        >
+                            {paginatedData.map((session) => (
+                                <MobileSessionCard
+                                    key={session._id}
+                                    session={session}
+                                />
+                            ))}
+                        </VStack>
+
+                        {/* PAGINATION */}
+                        {totalPages > 1 && (
+                            <Flex
+                                direction={{ base: "column", sm: "row" }}
+                                justify="space-between"
+                                align="center"
+                                gap={3}
+                                mt={1}
+                                p={{ base: 3, sm: 4 }}
+                                bg="white"
+                                rounded="xl"
+                                shadow="sm"
+                            >
+                                <Button
+                                    size="sm"
+                                    onClick={() =>
+                                        setPage((prev) => Math.max(prev - 1, 1))
+                                    }
+                                    isDisabled={page === 1}
+                                    w={{ base: "full", sm: "auto" }}
                                 >
-                                    <Button
-                                        size="sm"
-                                        onClick={() =>
-                                            setPage((prev) =>
-                                                Math.max(prev - 1, 1)
-                                            )
-                                        }
-                                        isDisabled={page === 1}
-                                    >
-                                        Previous
-                                    </Button>
+                                    Previous
+                                </Button>
 
-                                    <HStack spacing={2}>
-                                        {Array.from(
-                                            { length: totalPages },
-                                            (_, i) => i + 1
-                                        ).map((p) => (
-                                            <Button
-                                                key={p}
-                                                size="sm"
-                                                colorScheme={
-                                                    page === p ? "teal" : "gray"
-                                                }
-                                                variant={
-                                                    page === p
-                                                        ? "solid"
-                                                        : "outline"
-                                                }
-                                                onClick={() => setPage(p)}
-                                            >
-                                                {p}
-                                            </Button>
-                                        ))}
-                                    </HStack>
+                                <HStack
+                                    spacing={2}
+                                    flexWrap="wrap"
+                                    justify="center"
+                                >
+                                    {Array.from(
+                                        { length: totalPages },
+                                        (_, i) => i + 1
+                                    ).map((p) => (
+                                        <Button
+                                            key={p}
+                                            size="sm"
+                                            colorScheme={page === p ? "teal" : "gray"}
+                                            variant={page === p ? "solid" : "outline"}
+                                            onClick={() => setPage(p)}
+                                        >
+                                            {p}
+                                        </Button>
+                                    ))}
+                                </HStack>
 
-                                    <Button
-                                        size="sm"
-                                        onClick={() =>
-                                            setPage((prev) =>
-                                                Math.min(prev + 1, totalPages)
-                                            )
-                                        }
-                                        isDisabled={page === totalPages}
-                                    >
-                                        Next
-                                    </Button>
-                                </Flex>
-                            )}
-                        </>
-                    )}
-                </Box>
+                                <Button
+                                    size="sm"
+                                    onClick={() =>
+                                        setPage((prev) =>
+                                            Math.min(prev + 1, totalPages)
+                                        )
+                                    }
+                                    isDisabled={page === totalPages}
+                                    w={{ base: "full", sm: "auto" }}
+                                >
+                                    Next
+                                </Button>
+                            </Flex>
+                        )}
+
+                        {paginatedData.length === 0 && (
+                            <Box
+                                bg="white"
+                                p={8}
+                                rounded="xl"
+                                textAlign="center"
+                            >
+                                <Text color="gray.500">No sessions found</Text>
+                            </Box>
+                        )}
+                    </>
+                )}
             </Box>
 
-            {/* ================= FULLSCREEN DETAILS MODAL ================= */}
+            {/* ================= FULL DETAILS MODAL (MOBILE RESPONSIVE) ================= */}
             <Modal
                 isOpen={Boolean(selectedSession)}
                 onClose={() => setSelectedSession(null)}
-                size="full"
+                size={{ base: "full", md: "xl", lg: "full" }}
+                scrollBehavior="inside"
             >
                 <ModalOverlay />
-                <ModalContent>
+                <ModalContent
+                    m={{ base: 0, md: 0 }}
+                    maxH={{ base: "100vh", md: "90vh" }}
+                >
                     <Flex
-                        px={8}
-                        py={4}
+                        px={{ base: 4, md: 6 }}
+                        py={{ base: 3, md: 4 }}
                         justify="space-between"
+                        align="center"
                         borderBottom="1px solid #eee"
+                        position="sticky"
+                        top={0}
+                        bg="white"
+                        zIndex={1}
                     >
-                        <Heading size="md">Session Details</Heading>
+                        <Heading size={{ base: "sm", md: "md" }}>
+                            Session Details
+                        </Heading>
                         <CloseButton
-                            size="lg"
+                            size={{ base: "md", md: "lg" }}
                             onClick={() => setSelectedSession(null)}
                         />
                     </Flex>
 
-                    <ModalBody bg="gray.50" py={8}>
+                    <ModalBody
+                        bg="gray.50"
+                        py={{ base: 4, md: 6, lg: 8 }}
+                        px={{ base: 3, md: 6, lg: 8 }}
+                    >
                         {selectedSession && (
                             <Box maxW="1100px" mx="auto">
-                                <Stack spacing={6}>
-
-                                    <Box bg="white" p={6} rounded="xl">
-                                        <Heading size="sm" mb={4}>
+                                <VStack spacing={{ base: 4, md: 6 }} align="stretch">
+                                    {/* CLIENT INFO */}
+                                    <Box
+                                        bg="white"
+                                        p={{ base: 4, md: 6 }}
+                                        rounded="xl"
+                                        shadow="sm"
+                                    >
+                                        <Heading
+                                            size={{ base: "xs", md: "sm" }}
+                                            mb={{ base: 3, md: 4 }}
+                                            color="teal.600"
+                                        >
                                             Client Information
                                         </Heading>
-                                        <Text>Name: {selectedSession.user?.name}</Text>
-                                        <Text>Email: {selectedSession.user?.email}</Text>
-                                        <Text>Mobile: {selectedSession.user?.mobileNumber}</Text>
-                                        <Text>Address: {selectedSession.user?.address}</Text>
-                                        <Text>City: {selectedSession.user?.city}</Text>
-                                        <Text>Pincode: {selectedSession.user?.pincode}</Text>
+                                        <VStack align="stretch" spacing={2}>
+                                            <Grid
+                                                templateColumns={{
+                                                    base: "1fr",
+                                                    sm: "120px 1fr",
+                                                }}
+                                                gap={2}
+                                                fontSize={{ base: "sm", md: "md" }}
+                                            >
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Name:
+                                                </Text>
+                                                <Text>{selectedSession.user?.name}</Text>
+
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Email:
+                                                </Text>
+                                                <Text
+                                                    wordBreak="break-word"
+                                                    fontSize={{ base: "xs", sm: "sm", md: "md" }}
+                                                >
+                                                    {selectedSession.user?.email}
+                                                </Text>
+
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Mobile:
+                                                </Text>
+                                                <Text>
+                                                    {selectedSession.user?.mobileNumber}
+                                                </Text>
+
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Address:
+                                                </Text>
+                                                <Text>{selectedSession.user?.address}</Text>
+
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    City:
+                                                </Text>
+                                                <Text>{selectedSession.user?.city}</Text>
+
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Pincode:
+                                                </Text>
+                                                <Text>{selectedSession.user?.pincode}</Text>
+                                            </Grid>
+                                        </VStack>
                                     </Box>
 
-                                    <Box bg="white" p={6} rounded="xl">
-                                        <Heading size="sm" mb={4}>
-                                            Session Info
+                                    {/* SESSION INFO */}
+                                    <Box
+                                        bg="white"
+                                        p={{ base: 4, md: 6 }}
+                                        rounded="xl"
+                                        shadow="sm"
+                                    >
+                                        <Heading
+                                            size={{ base: "xs", md: "sm" }}
+                                            mb={{ base: 3, md: 4 }}
+                                            color="teal.600"
+                                        >
+                                            Session Information
                                         </Heading>
-                                        <Text>Issue: {selectedSession.issueType}</Text>
-                                        <Text>Since: {selectedSession.issueSince}</Text>
-                                        <Text>
-                                            Booked On:{" "}
-                                            {new Date(selectedSession.createdAt)
-                                                .toLocaleString()}
-                                        </Text>
+                                        <VStack align="stretch" spacing={2}>
+                                            <Grid
+                                                templateColumns={{
+                                                    base: "1fr",
+                                                    sm: "140px 1fr",
+                                                }}
+                                                gap={2}
+                                                fontSize={{ base: "sm", md: "md" }}
+                                            >
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Issue:
+                                                </Text>
+                                                <Text>{selectedSession.issueType}</Text>
+
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Since:
+                                                </Text>
+                                                <Text>{selectedSession.issueSince}</Text>
+
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Mode:
+                                                </Text>
+                                                <Text>{selectedSession.counsellingMode}</Text>
+
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Status:
+                                                </Text>
+                                                <Box>
+                                                    <Badge
+                                                        colorScheme={statusColor(
+                                                            selectedSession.status
+                                                        )}
+                                                    >
+                                                        {selectedSession.status}
+                                                    </Badge>
+                                                </Box>
+
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Booked On:
+                                                </Text>
+                                                <Text fontSize={{ base: "xs", sm: "sm", md: "md" }}>
+                                                    {new Date(
+                                                        selectedSession.createdAt
+                                                    ).toLocaleString()}
+                                                </Text>
+
+                                                {selectedSession.scheduledDateTime && (
+                                                    <>
+                                                        <Text
+                                                            fontWeight="semibold"
+                                                            color="gray.600"
+                                                        >
+                                                            Scheduled:
+                                                        </Text>
+                                                        <Text
+                                                            fontSize={{
+                                                                base: "xs",
+                                                                sm: "sm",
+                                                                md: "md",
+                                                            }}
+                                                        >
+                                                            {new Date(
+                                                                selectedSession.scheduledDateTime
+                                                            ).toLocaleString()}
+                                                        </Text>
+                                                    </>
+                                                )}
+
+                                                {selectedSession.adminComment && (
+                                                    <>
+                                                        <Text
+                                                            fontWeight="semibold"
+                                                            color="gray.600"
+                                                        >
+                                                            Admin Note:
+                                                        </Text>
+                                                        <Text>
+                                                            {selectedSession.adminComment}
+                                                        </Text>
+                                                    </>
+                                                )}
+                                            </Grid>
+                                        </VStack>
                                     </Box>
 
-                                    <Box bg="white" p={6} rounded="xl">
-                                        <Heading size="sm" mb={4}>
-                                            Payment
+                                    {/* IDENTITY */}
+                                    <Box
+                                        bg="white"
+                                        p={{ base: 4, md: 6 }}
+                                        rounded="xl"
+                                        shadow="sm"
+                                    >
+                                        <Heading
+                                            size={{ base: "xs", md: "sm" }}
+                                            mb={{ base: 3, md: 4 }}
+                                            color="teal.600"
+                                        >
+                                            Identity Proof
                                         </Heading>
-                                        <Text>Amount: ₹{selectedSession.payment?.amount}</Text>
-                                        {selectedSession.payment?.paymentScreenshot && (
-                                            <Image
-                                                mt={3}
-                                                src={`${BASE_URL}${selectedSession.payment.paymentScreenshot}`}
-                                                maxH="300px"
-                                            />
-                                        )}
+                                        <VStack align="stretch" spacing={2}>
+                                            <Grid
+                                                templateColumns={{
+                                                    base: "1fr",
+                                                    sm: "140px 1fr",
+                                                }}
+                                                gap={2}
+                                                fontSize={{ base: "sm", md: "md" }}
+                                            >
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Type:
+                                                </Text>
+                                                <Text>
+                                                    {selectedSession.identityProofType}
+                                                </Text>
+
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Number:
+                                                </Text>
+                                                <Text>
+                                                    {selectedSession.identityProofNumber}
+                                                </Text>
+                                            </Grid>
+
+                                            {selectedSession.identityProofImage && (
+                                                <Box mt={3}>
+                                                    <Text
+                                                        fontWeight="semibold"
+                                                        color="gray.600"
+                                                        mb={2}
+                                                        fontSize={{ base: "sm", md: "md" }}
+                                                    >
+                                                        Document Image:
+                                                    </Text>
+                                                    <Image
+                                                        src={`${BASE_URL}${selectedSession.identityProofImage}`}
+                                                        maxH={{ base: "200px", md: "300px" }}
+                                                        w="100%"
+                                                        objectFit="contain"
+                                                        rounded="md"
+                                                        border="1px solid"
+                                                        borderColor="gray.200"
+                                                    />
+                                                </Box>
+                                            )}
+                                        </VStack>
                                     </Box>
 
-                                </Stack>
+                                    {/* PAYMENT */}
+                                    <Box
+                                        bg="white"
+                                        p={{ base: 4, md: 6 }}
+                                        rounded="xl"
+                                        shadow="sm"
+                                    >
+                                        <Heading
+                                            size={{ base: "xs", md: "sm" }}
+                                            mb={{ base: 3, md: 4 }}
+                                            color="teal.600"
+                                        >
+                                            Payment Details
+                                        </Heading>
+                                        <VStack align="stretch" spacing={2}>
+                                            <Grid
+                                                templateColumns={{
+                                                    base: "1fr",
+                                                    sm: "140px 1fr",
+                                                }}
+                                                gap={2}
+                                                fontSize={{ base: "sm", md: "md" }}
+                                            >
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Amount:
+                                                </Text>
+                                                <Text fontWeight="bold" color="green.600">
+                                                    ₹{selectedSession.payment?.amount || "0"}
+                                                </Text>
+                                            </Grid>
+
+                                            {selectedSession.payment?.paymentScreenshot && (
+                                                <Box mt={3}>
+                                                    <Text
+                                                        fontWeight="semibold"
+                                                        color="gray.600"
+                                                        mb={2}
+                                                        fontSize={{ base: "sm", md: "md" }}
+                                                    >
+                                                        Payment Screenshot:
+                                                    </Text>
+                                                    <Image
+                                                        src={`${BASE_URL}${selectedSession.payment.paymentScreenshot}`}
+                                                        maxH={{ base: "200px", md: "300px" }}
+                                                        w="100%"
+                                                        objectFit="contain"
+                                                        rounded="md"
+                                                        border="1px solid"
+                                                        borderColor="gray.200"
+                                                    />
+                                                </Box>
+                                            )}
+                                        </VStack>
+                                    </Box>
+                                </VStack>
                             </Box>
                         )}
                     </ModalBody>
                 </ModalContent>
             </Modal>
 
-            {/* ================= SCHEDULE MODAL ================= */}
+            {/* ================= SCHEDULE MODAL (MOBILE RESPONSIVE) ================= */}
             <Modal
                 isOpen={isScheduleOpen}
                 onClose={() => setIsScheduleOpen(false)}
                 isCentered
+                size={{ base: "full", sm: "md", md: "lg" }}
             >
                 <ModalOverlay />
-                <ModalContent>
-                    <ModalHeader>Schedule Session</ModalHeader>
-                    <ModalBody>
-                        <Stack spacing={4}>
-                            <Input
-                                type="date"
-                                onChange={(e) =>
-                                    setScheduleData({
-                                        ...scheduleData,
-                                        date: e.target.value,
-                                    })
-                                }
-                            />
-                            <Input
-                                type="time"
-                                onChange={(e) =>
-                                    setScheduleData({
-                                        ...scheduleData,
-                                        time: e.target.value,
-                                    })
-                                }
-                            />
-                            <Select
-                                onChange={(e) =>
-                                    setScheduleData({
-                                        ...scheduleData,
-                                        type: e.target.value,
-                                    })
-                                }
-                            >
-                                <option value="Online">Online</option>
-                                <option value="Offline">Offline</option>
-                            </Select>
-                        </Stack>
+                <ModalContent m={{ base: 0, sm: 4 }}>
+                    <ModalHeader fontSize={{ base: "lg", md: "xl" }}>
+                        Schedule Session
+                    </ModalHeader>
+                    <CloseButton
+                        position="absolute"
+                        right={{ base: 2, md: 4 }}
+                        top={{ base: 2, md: 4 }}
+                        onClick={() => setIsScheduleOpen(false)}
+                    />
+
+                    <ModalBody pb={6}>
+                        <VStack spacing={4} align="stretch">
+                            <Box>
+                                <Text
+                                    mb={2}
+                                    fontWeight="semibold"
+                                    fontSize={{ base: "sm", md: "md" }}
+                                >
+                                    Select Date
+                                </Text>
+                                <Input
+                                    type="date"
+                                    size={{ base: "md", md: "lg" }}
+                                    onChange={(e) =>
+                                        setScheduleData({
+                                            ...scheduleData,
+                                            date: e.target.value,
+                                        })
+                                    }
+                                />
+                            </Box>
+
+                            <Box>
+                                <Text
+                                    mb={2}
+                                    fontWeight="semibold"
+                                    fontSize={{ base: "sm", md: "md" }}
+                                >
+                                    Select Time
+                                </Text>
+                                <Input
+                                    type="time"
+                                    size={{ base: "md", md: "lg" }}
+                                    onChange={(e) =>
+                                        setScheduleData({
+                                            ...scheduleData,
+                                            time: e.target.value,
+                                        })
+                                    }
+                                />
+                            </Box>
+
+                            <Box>
+                                <Text
+                                    mb={2}
+                                    fontWeight="semibold"
+                                    fontSize={{ base: "sm", md: "md" }}
+                                >
+                                    Session Mode
+                                </Text>
+                                <Select
+                                    value={scheduleData.type}
+                                    size={{ base: "md", md: "lg" }}
+                                    onChange={(e) =>
+                                        setScheduleData({
+                                            ...scheduleData,
+                                            type: e.target.value,
+                                        })
+                                    }
+                                >
+                                    <option value="Online">Online</option>
+                                    <option value="Offline">Offline</option>
+                                </Select>
+                            </Box>
+
+                            <Box>
+                                <Text
+                                    mb={2}
+                                    fontWeight="semibold"
+                                    fontSize={{ base: "sm", md: "md" }}
+                                >
+                                    Admin Comment (Optional)
+                                </Text>
+                                <Input
+                                    placeholder="Add any notes or instructions..."
+                                    value={scheduleData.comment}
+                                    size={{ base: "md", md: "lg" }}
+                                    onChange={(e) =>
+                                        setScheduleData({
+                                            ...scheduleData,
+                                            comment: e.target.value,
+                                        })
+                                    }
+                                />
+                            </Box>
+                        </VStack>
                     </ModalBody>
-                    <ModalFooter>
-                        <Button mr={3} onClick={() => setIsScheduleOpen(false)}>
+
+                    <ModalFooter
+                        flexDirection={{ base: "column", sm: "row" }}
+                        gap={{ base: 2, sm: 0 }}
+                    >
+                        <Button
+                            mr={{ base: 0, sm: 3 }}
+                            onClick={() => setIsScheduleOpen(false)}
+                            w={{ base: "full", sm: "auto" }}
+                            size={{ base: "md", md: "md" }}
+                        >
                             Cancel
                         </Button>
                         <Button
                             colorScheme="green"
                             isLoading={updatingId === selectedBookingId}
                             onClick={handleScheduleConfirm}
+                            w={{ base: "full", sm: "auto" }}
+                            size={{ base: "md", md: "md" }}
                         >
                             Confirm & Approve
                         </Button>

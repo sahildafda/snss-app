@@ -80,7 +80,7 @@ const BookSlot = () => {
         partnerName: "",
         partnerAge: "",
         issueSince: "",
-        amount: 500,
+        amount: 2000,
         additionalNote: "",
         transactionId: "",
         paymentDateTime: "",
