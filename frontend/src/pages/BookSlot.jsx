@@ -36,6 +36,7 @@ const BookSlot = () => {
     const toast = useToast();
     const navigate = useNavigate();
     const [isFreeEligible, setIsFreeEligible] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     /* ================= SESSION ================= */
     const storedUser = localStorage.getItem("user");
@@ -176,7 +177,7 @@ const BookSlot = () => {
         return true;
     };
 
-    const handleSubmit = async () => {
+    const handleSubmit = async (isFree = false) => {
 
         const token = localStorage.getItem("token");
         if (!token) {
@@ -192,7 +193,7 @@ const BookSlot = () => {
         const newErrors = {};
 
         // Only validate payment if NOT free
-        if (!isFreeEligible) {
+        if (!isFree) {
             if (!formData.transactionId?.trim())
                 newErrors.transactionId = "Transaction ID is required";
 
@@ -216,6 +217,7 @@ const BookSlot = () => {
         }
 
         try {
+            setIsSubmitting(true);
             const data = new FormData();
 
             Object.keys(formData).forEach((key) => {
@@ -260,6 +262,8 @@ const BookSlot = () => {
                 title: error.response?.data?.message || "Something went wrong",
                 status: "error",
             });
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
@@ -430,9 +434,13 @@ const BookSlot = () => {
 
                         <Button
                             mt={6}
+                            type="button"
                             size="lg"
                             colorScheme="teal"
                             rounded="full"
+                            isLoading={isSubmitting}
+                            loadingText="Processing..."
+                            isDisabled={isSubmitting}
                             onClick={async () => {
                                 if (!validateBeforePayment()) return;
 
@@ -440,8 +448,7 @@ const BookSlot = () => {
 
                                 if (eligible) {
                                     // Direct booking (no payment)
-                                    setIsFreeEligible(true);
-                                    handleSubmit();
+                                    handleSubmit(eligible);
                                 } else {
                                     setIsFreeEligible(false);
                                     openQRModal();
@@ -540,6 +547,9 @@ const BookSlot = () => {
                             w="100%"
                             rounded="full"
                             onClick={handleSubmit}
+                            isLoading={isSubmitting}
+                            loadingText="Processing..."
+                            isDisabled={isSubmitting}
                         >
                             Submit Booking
                         </Button>
