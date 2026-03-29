@@ -38,7 +38,7 @@ export default function Home() {
                 zIndex="1000"
             >
                 <HStack spacing={2}>
-                    <Image src="/sarthi-logo.png" alt="Sarthi Logo" boxSize={8}></Image>
+                    <Image src="/sarthi-logo-new.jpeg" alt="Sarthi Logo" width={"50px"}></Image>
                     <Heading size="md" color={brandColor}>
                         Sarthi
                     </Heading>
@@ -168,7 +168,7 @@ export default function Home() {
                         <Avatar
                             size="2xl"
                             name="Pareshkumar Vatvecha"
-                            src="https://images.unsplash.com/photo-1560250097-0b93528c311a"
+                            src="person-images/paresh-image.jpeg"
                         />
 
                         <VStack align="start" spacing={4}>
@@ -198,8 +198,8 @@ export default function Home() {
 
                         <Avatar
                             size="2xl"
-                            name="Pareshkumar Vatvecha"
-                            src="https://images.unsplash.com/photo-1560250097-0b93528c311a"
+                            name="Vaishali Vatvecha"
+                            src="person-images/woman-icon.webp"
                         />
 
                         <VStack align="start" spacing={4}>

@@ -18,7 +18,7 @@ const AuthLayout = ({ title, subtitle, children }) => {
             >
                 {/* Tagline Row */}
                 <HStack spacing={8} mb={4} align="center">
-                    <Image src="/sarthi-logo.png" width={"8vw"} />
+                    <Image src="/sarthi-logo-new.jpeg" width={"170px"} borderRadius={"md"} />
                     <VStack align="end" spacing={0}>
                         <Text
                             fontSize="md"
@@ -84,7 +84,7 @@ const AuthLayout = ({ title, subtitle, children }) => {
                         py={10}
                     >
                         <HStack spacing={5} align="center">
-                            <Image src="/sarthi-logo.png" boxSize="52px" />
+                            <Image src="/sarthi-logo-new.jpeg" borderRadius={"md"} width={"120px"} />
 
                             <VStack align="start" spacing={0}>
                                 <Text

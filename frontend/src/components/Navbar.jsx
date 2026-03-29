@@ -34,7 +34,7 @@ const Navbar = ({ user }) => {
             <Flex justify="space-between" align="center">
                 {/* Logo */}
                 <HStack spacing={3} as={Link} to="/user/dashboard" _hover={{ textDecoration: "none" }}>
-                    <Image src="/sarthi-logo.png" width={9} />
+                    <Image src="/sarthi-logo-new.jpeg" width={"50px"} />
                     <Text fontSize="2xl" fontWeight="bold" fontFamily="'Playfair Display', serif" color="teal.500">
                         Sarthi</Text>
                 </HStack>

@@ -29,6 +29,7 @@ import {
     Divider,
     Grid,
     GridItem,
+    Textarea
 } from "@chakra-ui/react";
 import { useMemo, useState, useEffect } from "react";
 import AdminHeader from "../components/AdminHeader";
@@ -43,6 +44,10 @@ const AdminDashboard = () => {
     const [sessions, setSessions] = useState([]);
     const [loading, setLoading] = useState(false);
     const [updatingId, setUpdatingId] = useState(null);
+
+    const [isRejectOpen, setIsRejectOpen] = useState(false);
+    const [rejectBookingId, setRejectBookingId] = useState(null);
+    const [rejectReason, setRejectReason] = useState("");
 
     const [statusFilter, setStatusFilter] = useState("All");
     const [search, setSearch] = useState("");
@@ -107,14 +112,17 @@ const AdminDashboard = () => {
     );
 
     /* ================= REJECT ================= */
-    const rejectBooking = async (id) => {
+    const rejectBooking = async (id, reason) => {
         try {
             setUpdatingId(id);
             const token = localStorage.getItem("token");
 
             await api.put(
                 `/bookings/${id}/status`,
-                { status: "Rejected" },
+                {
+                    status: "Rejected",
+                    adminComment: reason, // 🔥 important
+                },
                 {
                     headers: { Authorization: `Bearer ${token}` },
                 }
@@ -122,7 +130,9 @@ const AdminDashboard = () => {
 
             setSessions((prev) =>
                 prev.map((s) =>
-                    s._id === id ? { ...s, status: "Rejected" } : s
+                    s._id === id
+                        ? { ...s, status: "Rejected", adminComment: reason }
+                        : s
                 )
             );
 
@@ -278,7 +288,11 @@ const AdminDashboard = () => {
                                 colorScheme="red"
                                 variant="outline"
                                 isLoading={updatingId === session._id}
-                                onClick={() => rejectBooking(session._id)}
+                                onClick={() => {
+                                    setRejectBookingId(session._id);
+                                    setRejectReason("");
+                                    setIsRejectOpen(true);
+                                }}
                             >
                                 Reject
                             </Button>
@@ -395,7 +409,11 @@ const AdminDashboard = () => {
                                                                 colorScheme="red"
                                                                 variant="outline"
                                                                 isLoading={updatingId === r._id}
-                                                                onClick={() => rejectBooking(r._id)}
+                                                                onClick={() => {
+                                                                    setRejectBookingId(r._id);
+                                                                    setRejectReason("");
+                                                                    setIsRejectOpen(true);
+                                                                }}
                                                             >
                                                                 Reject
                                                             </Button>
@@ -948,6 +966,64 @@ const AdminDashboard = () => {
                             size={{ base: "md", md: "md" }}
                         >
                             Confirm & Approve
+                        </Button>
+                    </ModalFooter>
+                </ModalContent>
+            </Modal>
+
+            {/* ================= REJECT MODAL ================= */}
+            <Modal
+                isOpen={isRejectOpen}
+                onClose={() => setIsRejectOpen(false)}
+                isCentered
+            >
+                <ModalOverlay />
+                <ModalContent>
+                    <ModalHeader>Reject Session</ModalHeader>
+
+                    <CloseButton
+                        position="absolute"
+                        right="12px"
+                        top="12px"
+                        onClick={() => setIsRejectOpen(false)}
+                    />
+
+                    <ModalBody>
+                        <VStack align="stretch" spacing={3}>
+                            <Text fontWeight="semibold">
+                                Enter reason for rejection *
+                            </Text>
+
+                            <Textarea
+                                placeholder="Enter rejection reason..."
+                                value={rejectReason}
+                                onChange={(e) => setRejectReason(e.target.value)}
+                            />
+                        </VStack>
+                    </ModalBody>
+
+                    <ModalFooter>
+                        <Button mr={3} onClick={() => setIsRejectOpen(false)}>
+                            Cancel
+                        </Button>
+
+                        <Button
+                            colorScheme="red"
+                            isLoading={updatingId === rejectBookingId}
+                            onClick={async () => {
+                                if (!rejectReason.trim()) {
+                                    toast({
+                                        title: "Reason is required",
+                                        status: "error",
+                                    });
+                                    return;
+                                }
+
+                                await rejectBooking(rejectBookingId, rejectReason);
+                                setIsRejectOpen(false);
+                            }}
+                        >
+                            Confirm Reject
                         </Button>
                     </ModalFooter>
                 </ModalContent>

@@ -18,6 +18,13 @@ import {
 const SessionTable = ({ sessions }) => {
     const isMobile = useBreakpointValue({ base: true, md: false });
 
+    const getStatusColor = (status) => {
+        if (status === "Approved") return "green";
+        if (status === "Rejected") return "red";
+        if (status === "Pending") return "yellow";
+        return "gray";
+    };
+
     return (
         <Box
             bg="white"
@@ -46,7 +53,9 @@ const SessionTable = ({ sessions }) => {
                             <VStack align="start" spacing={2}>
                                 <HStack justify="space-between" w="full">
                                     <Text fontWeight="medium">{s.date}</Text>
-                                    <Badge colorScheme="green">{s.status}</Badge>
+                                    <Badge colorScheme={getStatusColor(s.status)}>
+                                        {s.status}
+                                    </Badge>
                                 </HStack>
 
                                 <Text fontSize="sm" color="gray.500">
@@ -82,7 +91,9 @@ const SessionTable = ({ sessions }) => {
                                 </Td>
                                 <Td>{s.type}</Td>
                                 <Td>
-                                    <Badge colorScheme="green">{s.status}</Badge>
+                                    <Badge colorScheme={getStatusColor(s.status)}>
+                                        {s.status}
+                                    </Badge>
                                 </Td>
                             </Tr>
                         ))}

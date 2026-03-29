@@ -37,7 +37,7 @@ const AdminHeader = () => {
             borderColor="gray.100"
         >
             <HStack direction="row" align="center" spacing={4}>
-                <Image src="/sarthi-logo.png" width={9} />
+                <Image src="/sarthi-logo-new.jpeg" width={"50px"} />
                 {/* ===== LEFT: LOGO ===== */}
                 <Text
                     fontSize="xl"

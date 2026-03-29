@@ -22,6 +22,7 @@ import {
     ModalCloseButton,
     useDisclosure,
     Image,
+    FormHelperText,
 } from "@chakra-ui/react";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
@@ -31,6 +32,12 @@ import { useNavigate } from "react-router-dom";
 
 const MotionBox = motion.create(Box);
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+
+const RequiredLabel = ({ children }) => (
+    <FormLabel>
+        {children} <Text as="span" color="red.500">*</Text>
+    </FormLabel>
+);
 
 const BookSlot = () => {
     const toast = useToast();
@@ -70,6 +77,13 @@ const BookSlot = () => {
         onClose: closeSuccessModal,
     } = useDisclosure();
 
+    const getCurrentDateTime = () => {
+        const now = new Date();
+        const offset = now.getTimezoneOffset();
+        const local = new Date(now.getTime() - offset * 60000);
+        return local.toISOString().slice(0, 16);
+    };
+
     /* ================= FORM ================= */
     const [formData, setFormData] = useState({
         fullName: "",
@@ -84,7 +98,7 @@ const BookSlot = () => {
         amount: 2000,
         additionalNote: "",
         transactionId: "",
-        paymentDateTime: "",
+        paymentDateTime: getCurrentDateTime(),
         counsellingMode: "",
         identityProofImage: null,
         paymentScreenshot: null,
@@ -302,7 +316,7 @@ const BookSlot = () => {
                     <VStack spacing={6} align="stretch">
                         <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
                             <FormControl isInvalid={errors.fullName}>
-                                <FormLabel>Full Name</FormLabel>
+                                <RequiredLabel>Full Name</RequiredLabel>
                                 <Input
                                     name="fullName"
                                     value={formData.fullName}
@@ -314,14 +328,14 @@ const BookSlot = () => {
                             </FormControl>
 
                             <FormControl isInvalid={errors.religion}>
-                                <FormLabel>Religion</FormLabel>
+                                <RequiredLabel>Religion</RequiredLabel>
                                 <Input name="religion" onChange={handleChange} />
                                 <FormErrorMessage>{errors.religion}</FormErrorMessage>
                             </FormControl>
 
 
                             <FormControl isInvalid={errors.caste}>
-                                <FormLabel>Caste</FormLabel>
+                                <RequiredLabel>Caste</RequiredLabel>
                                 <Input name="caste" onChange={handleChange} />
                                 <FormErrorMessage>{errors.caste}</FormErrorMessage>
                             </FormControl>
@@ -333,7 +347,7 @@ const BookSlot = () => {
 
                         <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
                             <FormControl>
-                                <FormLabel>Identity Proof Type</FormLabel>
+                                <RequiredLabel>Identity Proof Type</RequiredLabel>
                                 <Select
                                     name="identityProofType"
                                     value={formData.identityProofType}
@@ -346,19 +360,22 @@ const BookSlot = () => {
                             </FormControl>
 
                             <FormControl isInvalid={errors.identityProofNumber}>
-                                <FormLabel>Identity Proof Number</FormLabel>
+                                <RequiredLabel>Identity Proof Number</RequiredLabel>
                                 <Input name="identityProofNumber" onChange={handleChange} />
                                 <FormErrorMessage>{errors.identityProofNumber}</FormErrorMessage>
                             </FormControl>
 
                             <FormControl isInvalid={errors.identityProofImage}>
-                                <FormLabel>Upload Identity Proof</FormLabel>
+                                <RequiredLabel>Upload Identity Proof</RequiredLabel>
                                 <Input
                                     type="file"
                                     accept="image/*"
                                     name="identityProofImage"
                                     onChange={handleFileChange}
                                 />
+                                <FormHelperText>
+                                    Only image files (JPG, PNG, etc.) are allowed.
+                                </FormHelperText>
                                 <FormErrorMessage>
                                     {errors.identityProofImage}
                                 </FormErrorMessage>
@@ -369,7 +386,7 @@ const BookSlot = () => {
                         <Heading size="sm">Issue Details</Heading>
 
                         <FormControl isInvalid={errors.issueType}>
-                            <FormLabel>Issue Type</FormLabel>
+                            <RequiredLabel>Issue Type</RequiredLabel>
                             <Select name="issueType" onChange={handleChange}>
                                 <option value="">Select</option>
                                 <option value="Partner Issue">Partner Issue</option>
@@ -405,13 +422,13 @@ const BookSlot = () => {
                         )}
 
                         <FormControl isInvalid={errors.issueSince}>
-                            <FormLabel>Issue Since</FormLabel>
+                            <RequiredLabel>Issue Since</RequiredLabel>
                             <Input name="issueSince" onChange={handleChange} />
                             <FormErrorMessage>{errors.issueSince}</FormErrorMessage>
                         </FormControl>
 
                         <FormControl>
-                            <FormLabel>Additional Notes</FormLabel>
+                            <FormLabel>Explain issue in brief</FormLabel>
                             <Textarea
                                 name="additionalNote"
                                 onChange={handleChange}
@@ -419,7 +436,7 @@ const BookSlot = () => {
                         </FormControl>
 
                         <FormControl isInvalid={errors.counsellingMode}>
-                            <FormLabel>Counselling Mode</FormLabel>
+                            <RequiredLabel>Counselling Mode</RequiredLabel>
                             <Select name="counsellingMode" onChange={handleChange}>
                                 <option value="">Select</option>
                                 <option value="Online">Online</option>
@@ -521,6 +538,7 @@ const BookSlot = () => {
                                     type="datetime-local"
                                     name="paymentDateTime"
                                     onChange={handleChange}
+                                    value={formData.paymentDateTime}
                                 />
                                 <FormErrorMessage>
                                     {errors.paymentDateTime}
