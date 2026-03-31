@@ -29,7 +29,8 @@ import {
     Divider,
     Grid,
     GridItem,
-    Textarea
+    Textarea,
+    SimpleGrid,
 } from "@chakra-ui/react";
 import { useMemo, useState, useEffect } from "react";
 import AdminHeader from "../components/AdminHeader";
@@ -37,6 +38,16 @@ import api from "../../services/api";
 
 const PAGE_SIZE = 5;
 const BASE_URL = import.meta.env.VITE_BASE_URL || "http://localhost:5000";
+
+/* ================= STAT CARD ================= */
+const StatCard = ({ title, value, color = "teal.400" }) => (
+    <Box bg="white" p={4} rounded="xl" shadow="sm" border="1px solid" borderColor="gray.100">
+        <Text fontSize="sm" color="gray.500">{title}</Text>
+        <Text fontSize="2xl" fontWeight="bold" color={color}>
+            {value}
+        </Text>
+    </Box>
+);
 
 const AdminDashboard = () => {
     const toast = useToast();
@@ -64,7 +75,7 @@ const AdminDashboard = () => {
         comment: "",
     });
 
-    /* ================= FETCH BOOKINGS ================= */
+    /* ================= FETCH ================= */
     useEffect(() => {
         const fetchSessions = async () => {
             try {
@@ -72,17 +83,12 @@ const AdminDashboard = () => {
                 const token = localStorage.getItem("token");
 
                 const res = await api.get("/bookings", {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
+                    headers: { Authorization: `Bearer ${token}` },
                 });
 
                 setSessions(res.data.bookings || []);
-            } catch (error) {
-                toast({
-                    title: "Failed to load sessions",
-                    status: "error",
-                });
+            } catch {
+                toast({ title: "Failed to load sessions", status: "error" });
             } finally {
                 setLoading(false);
             }
@@ -111,7 +117,7 @@ const AdminDashboard = () => {
         page * PAGE_SIZE
     );
 
-    /* ================= REJECT ================= */
+    /* ================= ACTIONS ================= */
     const rejectBooking = async (id, reason) => {
         try {
             setUpdatingId(id);
@@ -119,13 +125,8 @@ const AdminDashboard = () => {
 
             await api.put(
                 `/bookings/${id}/status`,
-                {
-                    status: "Rejected",
-                    adminComment: reason, // 🔥 important
-                },
-                {
-                    headers: { Authorization: `Bearer ${token}` },
-                }
+                { status: "Rejected", adminComment: reason },
+                { headers: { Authorization: `Bearer ${token}` } }
             );
 
             setSessions((prev) =>
@@ -136,25 +137,17 @@ const AdminDashboard = () => {
                 )
             );
 
-            toast({
-                title: "Session Rejected",
-                status: "success",
-            });
+            toast({ title: "Session Rejected", status: "success" });
         } catch {
-            toast({
-                title: "Failed to reject",
-                status: "error",
-            });
+            toast({ title: "Failed to reject", status: "error" });
         } finally {
             setUpdatingId(null);
         }
     };
 
-    /* ================= APPROVE WITH SCHEDULING ================= */
     const handleScheduleConfirm = async () => {
         try {
             setUpdatingId(selectedBookingId);
-
             const token = localStorage.getItem("token");
 
             const scheduledDateTime = new Date(
@@ -169,36 +162,21 @@ const AdminDashboard = () => {
                     adminComment: scheduleData.comment,
                     counsellingMode: scheduleData.type,
                 },
-                {
-                    headers: { Authorization: `Bearer ${token}` },
-                }
+                { headers: { Authorization: `Bearer ${token}` } }
             );
 
             setSessions((prev) =>
                 prev.map((s) =>
                     s._id === selectedBookingId
-                        ? {
-                            ...s,
-                            status: "Approved",
-                            scheduledDateTime,
-                            adminComment: scheduleData.comment,
-                            counsellingMode: scheduleData.type,
-                        }
+                        ? { ...s, status: "Approved", scheduledDateTime }
                         : s
                 )
             );
 
-            toast({
-                title: "Session Approved",
-                status: "success",
-            });
-
+            toast({ title: "Session Approved", status: "success" });
             setIsScheduleOpen(false);
         } catch {
-            toast({
-                title: "Failed to approve",
-                status: "error",
-            });
+            toast({ title: "Failed to approve", status: "error" });
         } finally {
             setUpdatingId(null);
         }
@@ -211,306 +189,146 @@ const AdminDashboard = () => {
                 ? "red"
                 : "yellow";
 
-    /* ================= MOBILE CARD VIEW ================= */
-    const MobileSessionCard = ({ session }) => (
-        <Box
-            bg="white"
-            p={4}
-            rounded="lg"
-            shadow="sm"
-            borderWidth="1px"
-            borderColor="gray.200"
-            width={"90vw"}
-        >
-            <VStack align="stretch" spacing={3}>
-                <Flex justify="space-between" align="center">
-                    <Text fontWeight="bold" fontSize="md">
-                        {session.user?.name}
-                    </Text>
-                    <Badge colorScheme={statusColor(session.status)}>
-                        {session.status}
-                    </Badge>
-                </Flex>
-
-                <Divider />
-
-                <Grid templateColumns="repeat(2, 1fr)" gap={2} fontSize="sm">
-                    <GridItem>
-                        <Text color="gray.600">Booked On:</Text>
-                    </GridItem>
-                    <GridItem>
-                        <Text>{new Date(session.createdAt).toLocaleDateString()}</Text>
-                    </GridItem>
-
-                    <GridItem>
-                        <Text color="gray.600">Mode:</Text>
-                    </GridItem>
-                    <GridItem>
-                        <Text>{session.counsellingMode}</Text>
-                    </GridItem>
-
-                    <GridItem>
-                        <Text color="gray.600">Issue:</Text>
-                    </GridItem>
-                    <GridItem>
-                        <Text>{session.issueType}</Text>
-                    </GridItem>
-                </Grid>
-
-                <Divider />
-
-                <Stack direction="row" spacing={2}>
-                    <Button
-                        size="sm"
-                        flex={1}
-                        onClick={() => setSelectedSession(session)}
-                    >
-                        View Details
-                    </Button>
-
-                    {session.status === "Pending" && (
-                        <>
-                            <Button
-                                size="sm"
-                                colorScheme="green"
-                                flex={1}
-                                isLoading={updatingId === session._id}
-                                onClick={() => {
-                                    setSelectedBookingId(session._id);
-                                    setIsScheduleOpen(true);
-                                }}
-                            >
-                                Approve
-                            </Button>
-
-                            <Button
-                                size="sm"
-                                colorScheme="red"
-                                variant="outline"
-                                isLoading={updatingId === session._id}
-                                onClick={() => {
-                                    setRejectBookingId(session._id);
-                                    setRejectReason("");
-                                    setIsRejectOpen(true);
-                                }}
-                            >
-                                Reject
-                            </Button>
-                        </>
-                    )}
-                </Stack>
-            </VStack>
-        </Box>
-    );
-
     return (
         <Flex minH="100vh" bg="gray.50" direction="column">
             <AdminHeader />
 
-            <Box flex="1" p={{ base: 3, sm: 4, md: 6 }}>
-                <Heading size={{ base: "md", md: "lg" }} mb={{ base: 4, md: 6 }}>
-                    Session Requests
-                </Heading>
+            <Box flex="1" p={6}>
+                <Heading mb={6}>Session Requests</Heading>
 
-                {/* FILTER */}
-                <Stack
-                    direction={{ base: "column", sm: "row" }}
-                    mb={{ base: 4, md: 6 }}
-                    spacing={{ base: 3, sm: 4 }}
-                >
+                {/* ================= STATS ================= */}
+                <SimpleGrid columns={{ base: 2, md: 4 }} spacing={4} mb={6}>
+                    <StatCard title="Total" value={sessions.length} />
+                    <StatCard
+                        title="Pending"
+                        value={sessions.filter(s => s.status === "Pending").length}
+                        color="yellow.400"
+                    />
+                    <StatCard
+                        title="Approved"
+                        value={sessions.filter(s => s.status === "Approved").length}
+                        color="green.400"
+                    />
+                    <StatCard
+                        title="Rejected"
+                        value={sessions.filter(s => s.status === "Rejected").length}
+                        color="red.400"
+                    />
+                </SimpleGrid>
+
+                {/* ================= FILTER ================= */}
+                <Flex gap={3} mb={6} bg="white" p={4} rounded="xl" shadow="sm">
                     <Select
-                        maxW={{ base: "100%", sm: "200px" }}
+                        maxW="200px"
                         value={statusFilter}
-                        onChange={(e) => {
-                            setStatusFilter(e.target.value);
-                            setPage(1);
-                        }}
-                        size={{ base: "md", md: "md" }}
+                        onChange={(e) => setStatusFilter(e.target.value)}
                     >
-                        <option value="All">All Status</option>
+                        <option value="All">All</option>
                         <option value="Pending">Pending</option>
                         <option value="Approved">Approved</option>
                         <option value="Rejected">Rejected</option>
                     </Select>
 
                     <Input
-                        placeholder="Search by client name"
+                        placeholder="Search..."
                         value={search}
-                        onChange={(e) => {
-                            setSearch(e.target.value);
-                            setPage(1);
-                        }}
-                        size={{ base: "md", md: "md" }}
+                        onChange={(e) => setSearch(e.target.value)}
                     />
-                </Stack>
+                </Flex>
 
+                {/* ================= TABLE ================= */}
                 {loading ? (
-                    <Flex justify="center" align="center" minH="200px">
-                        <Spinner size="xl" color="teal.500" />
+                    <Flex justify="center" minH="200px">
+                        <Spinner size="xl" />
                     </Flex>
                 ) : (
-                    <>
-                        {/* Desktop Table View */}
-                        <Box
-                            bg="white"
-                            rounded="xl"
-                            shadow="sm"
-                            overflowX="auto"
-                            display={{ base: "none", lg: "block" }}
-                        >
-                            <Table size="md" minW="750px">
-                                <Thead bg="gray.100">
-                                    <Tr>
-                                        <Th>Client</Th>
-                                        <Th>Booked On</Th>
-                                        <Th>Mode</Th>
-                                        <Th>Status</Th>
-                                        <Th>Actions</Th>
+                    <Box bg="white" rounded="2xl" shadow="md" py={4}>
+                        <Table>
+                            <Thead bg="gray.100">
+                                <Tr>
+                                    <Th>Client</Th>
+                                    <Th>Date</Th>
+                                    <Th>Mode</Th>
+                                    <Th>Status</Th>
+                                    <Th>Actions</Th>
+                                </Tr>
+                            </Thead>
+                            <Tbody>
+                                {paginatedData.map((r) => (
+                                    <Tr key={r._id} _hover={{ bg: "gray.50" }}>
+                                        <Td>{r.user?.name}</Td>
+                                        <Td>{new Date(r.createdAt).toLocaleString()}</Td>
+                                        <Td>{r.counsellingMode}</Td>
+                                        <Td>
+                                            <Badge px={3} py={1} rounded="full" colorScheme={statusColor(r.status)}>
+                                                {r.status}
+                                            </Badge>
+                                        </Td>
+                                        <Td>
+                                            <HStack>
+                                                <Button size="xs" onClick={() => setSelectedSession(r)}>
+                                                    View
+                                                </Button>
+
+                                                {r.status === "Pending" && (
+                                                    <>
+                                                        <Button size="xs" colorScheme="green"
+                                                            onClick={() => {
+                                                                setSelectedBookingId(r._id);
+                                                                setIsScheduleOpen(true);
+                                                            }}>
+                                                            Approve
+                                                        </Button>
+
+                                                        <Button size="xs" colorScheme="red" variant="outline"
+                                                            onClick={() => {
+                                                                setRejectBookingId(r._id);
+                                                                setIsRejectOpen(true);
+                                                            }}>
+                                                            Reject
+                                                        </Button>
+                                                    </>
+                                                )}
+                                            </HStack>
+                                        </Td>
                                     </Tr>
-                                </Thead>
-                                <Tbody>
-                                    {paginatedData.map((r) => (
-                                        <Tr key={r._id}>
-                                            <Td>{r.user?.name}</Td>
-                                            <Td>
-                                                {new Date(r.createdAt).toLocaleString()}
-                                            </Td>
-                                            <Td>{r.counsellingMode}</Td>
-                                            <Td>
-                                                <Badge colorScheme={statusColor(r.status)}>
-                                                    {r.status}
-                                                </Badge>
-                                            </Td>
-                                            <Td>
-                                                <Stack direction="row" spacing={2}>
-                                                    <Button
-                                                        size="sm"
-                                                        onClick={() => setSelectedSession(r)}
-                                                    >
-                                                        View
-                                                    </Button>
+                                ))}
+                            </Tbody>
+                        </Table>
 
-                                                    {r.status === "Pending" && (
-                                                        <>
-                                                            <Button
-                                                                size="sm"
-                                                                colorScheme="green"
-                                                                isLoading={updatingId === r._id}
-                                                                onClick={() => {
-                                                                    setSelectedBookingId(r._id);
-                                                                    setIsScheduleOpen(true);
-                                                                }}
-                                                            >
-                                                                Approve
-                                                            </Button>
-
-                                                            <Button
-                                                                size="sm"
-                                                                colorScheme="red"
-                                                                variant="outline"
-                                                                isLoading={updatingId === r._id}
-                                                                onClick={() => {
-                                                                    setRejectBookingId(r._id);
-                                                                    setRejectReason("");
-                                                                    setIsRejectOpen(true);
-                                                                }}
-                                                            >
-                                                                Reject
-                                                            </Button>
-                                                        </>
-                                                    )}
-                                                </Stack>
-                                            </Td>
-                                        </Tr>
-                                    ))}
-                                </Tbody>
-                            </Table>
-                        </Box>
-
-                        {/* Mobile Card View */}
-                        <VStack
-                            spacing={3}
-                            display={{ base: "flex", lg: "none" }}
-                        >
-                            {paginatedData.map((session) => (
-                                <MobileSessionCard
-                                    key={session._id}
-                                    session={session}
-                                />
-                            ))}
-                        </VStack>
-
-                        {/* PAGINATION */}
-                        {totalPages > 1 && (
-                            <Flex
-                                direction={{ base: "column", sm: "row" }}
-                                justify="space-between"
-                                align="center"
-                                gap={3}
-                                mt={1}
-                                p={{ base: 3, sm: 4 }}
-                                bg="white"
-                                rounded="xl"
-                                shadow="sm"
+                        <Flex mt={4} justify="space-between" align="center">
+                            <Button
+                                size="sm"
+                                onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
+                                isDisabled={page === 1}
                             >
-                                <Button
-                                    size="sm"
-                                    onClick={() =>
-                                        setPage((prev) => Math.max(prev - 1, 1))
-                                    }
-                                    isDisabled={page === 1}
-                                    w={{ base: "full", sm: "auto" }}
-                                >
-                                    Previous
-                                </Button>
+                                Previous
+                            </Button>
 
-                                <HStack
-                                    spacing={2}
-                                    flexWrap="wrap"
-                                    justify="center"
-                                >
-                                    {Array.from(
-                                        { length: totalPages },
-                                        (_, i) => i + 1
-                                    ).map((p) => (
-                                        <Button
-                                            key={p}
-                                            size="sm"
-                                            colorScheme={page === p ? "teal" : "gray"}
-                                            variant={page === p ? "solid" : "outline"}
-                                            onClick={() => setPage(p)}
-                                        >
-                                            {p}
-                                        </Button>
-                                    ))}
-                                </HStack>
+                            <HStack>
+                                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                                    <Button
+                                        key={p}
+                                        size="sm"
+                                        colorScheme={page === p ? "teal" : "gray"}
+                                        onClick={() => setPage(p)}
+                                    >
+                                        {p}
+                                    </Button>
+                                ))}
+                            </HStack>
 
-                                <Button
-                                    size="sm"
-                                    onClick={() =>
-                                        setPage((prev) =>
-                                            Math.min(prev + 1, totalPages)
-                                        )
-                                    }
-                                    isDisabled={page === totalPages}
-                                    w={{ base: "full", sm: "auto" }}
-                                >
-                                    Next
-                                </Button>
-                            </Flex>
-                        )}
-
-                        {paginatedData.length === 0 && (
-                            <Box
-                                bg="white"
-                                p={8}
-                                rounded="xl"
-                                textAlign="center"
+                            <Button
+                                size="sm"
+                                onClick={() =>
+                                    setPage((prev) => Math.min(prev + 1, totalPages))
+                                }
+                                isDisabled={page === totalPages}
                             >
-                                <Text color="gray.500">No sessions found</Text>
-                            </Box>
-                        )}
-                    </>
+                                Next
+                            </Button>
+                        </Flex>
+                    </Box>
                 )}
             </Box>
 
@@ -583,6 +401,16 @@ const AdminDashboard = () => {
                                                 <Text>{selectedSession.user?.name}</Text>
 
                                                 <Text fontWeight="semibold" color="gray.600">
+                                                    Religion:
+                                                </Text>
+                                                <Text>{selectedSession.religion || "-"}</Text>
+
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Caste:
+                                                </Text>
+                                                <Text>{selectedSession.caste || "-"}</Text>
+
+                                                <Text fontWeight="semibold" color="gray.600">
                                                     Email:
                                                 </Text>
                                                 <Text
@@ -617,6 +445,68 @@ const AdminDashboard = () => {
                                         </VStack>
                                     </Box>
 
+                                    {/* IDENTITY */}
+                                    <Box
+                                        bg="white"
+                                        p={{ base: 4, md: 6 }}
+                                        rounded="xl"
+                                        shadow="sm"
+                                    >
+                                        <Heading
+                                            size={{ base: "xs", md: "sm" }}
+                                            mb={{ base: 3, md: 4 }}
+                                            color="teal.600"
+                                        >
+                                            Identity Proof
+                                        </Heading>
+                                        <VStack align="stretch" spacing={2}>
+                                            <Grid
+                                                templateColumns={{
+                                                    base: "1fr",
+                                                    sm: "140px 1fr",
+                                                }}
+                                                gap={2}
+                                                fontSize={{ base: "sm", md: "md" }}
+                                            >
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Type:
+                                                </Text>
+                                                <Text>
+                                                    {selectedSession.identityProofType}
+                                                </Text>
+
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Number:
+                                                </Text>
+                                                <Text>
+                                                    {selectedSession.identityProofNumber}
+                                                </Text>
+                                            </Grid>
+
+                                            {selectedSession.identityProofImage && (
+                                                <Box mt={3}>
+                                                    <Text
+                                                        fontWeight="semibold"
+                                                        color="gray.600"
+                                                        mb={2}
+                                                        fontSize={{ base: "sm", md: "md" }}
+                                                    >
+                                                        Document Image:
+                                                    </Text>
+                                                    <Image
+                                                        src={`${BASE_URL}${selectedSession.identityProofImage}`}
+                                                        maxH={{ base: "200px", md: "300px" }}
+                                                        w="100%"
+                                                        objectFit="contain"
+                                                        rounded="md"
+                                                        border="1px solid"
+                                                        borderColor="gray.200"
+                                                    />
+                                                </Box>
+                                            )}
+                                        </VStack>
+                                    </Box>
+
                                     {/* SESSION INFO */}
                                     <Box
                                         bg="white"
@@ -644,6 +534,27 @@ const AdminDashboard = () => {
                                                     Issue:
                                                 </Text>
                                                 <Text>{selectedSession.issueType}</Text>
+
+                                                {selectedSession.partnerDetails && (
+                                                    <>
+                                                        <Text fontWeight="semibold" color="gray.600">
+                                                            Partner Name:
+                                                        </Text>
+                                                        <Text>{selectedSession.partnerDetails.name}</Text>
+
+                                                        <Text fontWeight="semibold" color="gray.600">
+                                                            Partner Age:
+                                                        </Text>
+                                                        <Text>{selectedSession.partnerDetails.age}</Text>
+                                                    </>
+                                                )}
+
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Additional Info:
+                                                </Text>
+                                                <Text whiteSpace="pre-wrap">
+                                                    {selectedSession.additionalNote || "No additional info provided"}
+                                                </Text>
 
                                                 <Text fontWeight="semibold" color="gray.600">
                                                     Since:
@@ -712,71 +623,20 @@ const AdminDashboard = () => {
                                                         </Text>
                                                     </>
                                                 )}
+
+                                                {selectedSession.payment?.amount === 0 && (
+                                                    <>
+                                                        <Text fontWeight="semibold" color="gray.600">
+                                                            Offer:
+                                                        </Text>
+                                                        <Badge colorScheme="purple">Free Session 🎁</Badge>
+                                                    </>
+                                                )}
                                             </Grid>
                                         </VStack>
                                     </Box>
 
-                                    {/* IDENTITY */}
-                                    <Box
-                                        bg="white"
-                                        p={{ base: 4, md: 6 }}
-                                        rounded="xl"
-                                        shadow="sm"
-                                    >
-                                        <Heading
-                                            size={{ base: "xs", md: "sm" }}
-                                            mb={{ base: 3, md: 4 }}
-                                            color="teal.600"
-                                        >
-                                            Identity Proof
-                                        </Heading>
-                                        <VStack align="stretch" spacing={2}>
-                                            <Grid
-                                                templateColumns={{
-                                                    base: "1fr",
-                                                    sm: "140px 1fr",
-                                                }}
-                                                gap={2}
-                                                fontSize={{ base: "sm", md: "md" }}
-                                            >
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Type:
-                                                </Text>
-                                                <Text>
-                                                    {selectedSession.identityProofType}
-                                                </Text>
 
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Number:
-                                                </Text>
-                                                <Text>
-                                                    {selectedSession.identityProofNumber}
-                                                </Text>
-                                            </Grid>
-
-                                            {selectedSession.identityProofImage && (
-                                                <Box mt={3}>
-                                                    <Text
-                                                        fontWeight="semibold"
-                                                        color="gray.600"
-                                                        mb={2}
-                                                        fontSize={{ base: "sm", md: "md" }}
-                                                    >
-                                                        Document Image:
-                                                    </Text>
-                                                    <Image
-                                                        src={`${BASE_URL}${selectedSession.identityProofImage}`}
-                                                        maxH={{ base: "200px", md: "300px" }}
-                                                        w="100%"
-                                                        objectFit="contain"
-                                                        rounded="md"
-                                                        border="1px solid"
-                                                        borderColor="gray.200"
-                                                    />
-                                                </Box>
-                                            )}
-                                        </VStack>
-                                    </Box>
 
                                     {/* PAYMENT */}
                                     <Box
@@ -806,6 +666,29 @@ const AdminDashboard = () => {
                                                 </Text>
                                                 <Text fontWeight="bold" color="green.600">
                                                     ₹{selectedSession.payment?.amount || "0"}
+                                                </Text>
+
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Transaction ID:
+                                                </Text>
+                                                <Text>
+                                                    {selectedSession.payment?.transactionId || "-"}
+                                                </Text>
+
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Payment Time:
+                                                </Text>
+                                                <Text>
+                                                    {selectedSession.payment?.paymentDateTime
+                                                        ? new Date(selectedSession.payment.paymentDateTime).toLocaleString()
+                                                        : "-"}
+                                                </Text>
+
+                                                <Text fontWeight="semibold" color="gray.600">
+                                                    Payment Status:
+                                                </Text>
+                                                <Text color={selectedSession.payment?.amount ? "green.500" : "gray.500"}>
+                                                    {selectedSession.payment?.amount ? "Paid" : "Free Session"}
                                                 </Text>
                                             </Grid>
 

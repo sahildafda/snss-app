@@ -126,7 +126,7 @@ exports.createBooking = async (req, res) => {
 
             <br/>
             <p>Thank you for trusting us.</p>
-            <p><strong>Sambandho na Sangharsh no Sarthi Team</strong></p>
+            <p><strong>Team Sarthi</strong></p>
             `
         );
 
@@ -227,7 +227,7 @@ exports.updateBookingStatus = async (req, res) => {
                     ? `<p><strong>Scheduled Date & Time:</strong> ${formattedDate}</p>`
                     : ""
                 }
-
+                    
                     ${booking.counsellingMode === "Online"
                     ? `<p>Our team will connect with you online at the scheduled time.</p>`
                     : `<p>Please visit our office at the scheduled time.</p>`

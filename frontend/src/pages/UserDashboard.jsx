@@ -19,6 +19,7 @@ import Navbar from "../components/Navbar";
 import OfferCard from "../components/OfferCard";
 import SessionTable from "../components/SessionTable";
 import api from "../services/api";
+import Footer from "../components/Footer";
 
 const MotionBox = motion(Box);
 
@@ -216,6 +217,9 @@ const UserDashboard = () => {
                     </Text>
                 </MotionBox>
             </Box>
+
+            {/* Footer */}
+            <Footer />
         </Box>
     );
 };

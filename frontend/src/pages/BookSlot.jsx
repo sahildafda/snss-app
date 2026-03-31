@@ -29,6 +29,7 @@ import { motion } from "framer-motion";
 import Navbar from "../components/Navbar";
 import api from "../services/api";
 import { useNavigate } from "react-router-dom";
+import Footer from "../components/Footer";
 
 const MotionBox = motion.create(Box);
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -356,6 +357,8 @@ const BookSlot = () => {
                                     <option value="Aadhar">Aadhar</option>
                                     <option value="PAN">PAN</option>
                                     <option value="Passport">Passport</option>
+                                    <option value="Voter ID">Voter ID</option>
+                                    <option value="Driving License">Driving License</option>
                                 </Select>
                             </FormControl>
 
@@ -376,6 +379,11 @@ const BookSlot = () => {
                                 <FormHelperText>
                                     Only image files (JPG, PNG, etc.) are allowed.
                                 </FormHelperText>
+
+                                <FormHelperText color="green.500">
+                                    Your data is safe with us and will not be shared.
+                                </FormHelperText>
+
                                 <FormErrorMessage>
                                     {errors.identityProofImage}
                                 </FormErrorMessage>
@@ -446,7 +454,9 @@ const BookSlot = () => {
                         </FormControl>
 
                         <Text fontSize="sm" color="gray.500" mt={2}>
-                            Note: Counselling sessions are conducted in Hindi or Gujarati only.
+                            Note: <br />
+                            Counselling sessions are conducted in Hindi or Gujarati only. <br />
+                            Offline session's location will be our address and time will be decided based on Counsellors availability.
                         </Text>
 
                         <Button
@@ -608,6 +618,9 @@ const BookSlot = () => {
                     </ModalFooter>
                 </ModalContent>
             </Modal>
+
+            {/* Footer */}
+            <Footer />
         </Box>
     );
 };

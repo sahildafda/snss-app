@@ -15,12 +15,18 @@ import {
 } from "@chakra-ui/react";
 import { Link } from "react-router-dom";
 import { FaHeart, FaUsers, FaHandshake, FaLeaf } from "react-icons/fa";
+import Footer from "../components/Footer";
 
 const brandColor = "#2C7A7B";
 const lightBg = "#F4F9F9";
 
 export default function Home() {
     const isMobile = useBreakpointValue({ base: true, md: false });
+
+    const token = localStorage.getItem("token");
+    const storedUser = localStorage.getItem("user");
+
+    const isLoggedIn = token && storedUser;
 
     return (
         <Box bg={lightBg} minH="100vh">
@@ -45,26 +51,41 @@ export default function Home() {
                 </HStack>
 
                 <HStack spacing={4}>
-                    <Button
-                        as={Link}
-                        to="/login"
-                        variant="outline"
-                        colorScheme="teal"
-                        borderRadius="full"
-                    >
-                        Login
-                    </Button>
+                    {isLoggedIn ? (
+                        <Button
+                            as={Link}
+                            to="/dashboard"
+                            bg={brandColor}
+                            color="white"
+                            borderRadius="full"
+                            _hover={{ bg: "#256D6E" }}
+                        >
+                            Go to Dashboard
+                        </Button>
+                    ) : (
+                        <>
+                            <Button
+                                as={Link}
+                                to="/login"
+                                variant="outline"
+                                colorScheme="teal"
+                                borderRadius="full"
+                            >
+                                Login
+                            </Button>
 
-                    <Button
-                        as={Link}
-                        to="/register"
-                        bg={brandColor}
-                        color="white"
-                        _hover={{ bg: "#256D6E" }}
-                        borderRadius="full"
-                    >
-                        Register
-                    </Button>
+                            <Button
+                                as={Link}
+                                to="/register"
+                                bg={brandColor}
+                                color="white"
+                                _hover={{ bg: "#256D6E" }}
+                                borderRadius="full"
+                            >
+                                Register
+                            </Button>
+                        </>
+                    )}
                 </HStack>
             </Flex>
 
@@ -199,7 +220,7 @@ export default function Home() {
                         <Avatar
                             size="2xl"
                             name="Vaishali Vatvecha"
-                            src="person-images/woman-icon.webp"
+                            src="person-images/vaishali-image.jpeg"
                         />
 
                         <VStack align="start" spacing={4}>
@@ -246,6 +267,8 @@ export default function Home() {
                 </Container>
             </Box>
 
+            {/* Footer */}
+            <Footer />
         </Box>
     );
 }
