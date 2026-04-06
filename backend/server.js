@@ -21,3 +21,23 @@ const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
 });
+
+// =========================
+// Self-ping to prevent idling
+// =========================
+const SERVER_URL = process.env.SERVER_URL || `http://localhost:${PORT}`; // set Render URL in .env
+
+const pingServer = async () => {
+    try {
+        const res = await fetch(SERVER_URL);
+        console.log(`✅ Pinged server at ${new Date().toLocaleTimeString()}. Status: ${res.status}`);
+    } catch (err) {
+        console.error('❌ Error pinging server:', err);
+    }
+};
+
+// Initial ping
+pingServer();
+
+// Ping every 5 minutes
+setInterval(pingServer, 5 * 60 * 1000);
