@@ -47,7 +47,7 @@ export default function Footer() {
 
                         <HStack>
                             <Icon as={FaMapMarkerAlt} />
-                            <Text fontSize="sm">32, Sundarvan Shopping centre, Mafat mill road, nr. Raily station, Navsari Di - Navsari, Gujarat</Text>
+                            <Text fontSize="sm">32, Sundarvan Shopping centre, Mafatlaal mill road, near Railway station, Navsari, Gujarat</Text>
                         </HStack>
 
                         <HStack>

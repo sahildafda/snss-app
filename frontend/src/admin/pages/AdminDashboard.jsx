@@ -151,7 +151,7 @@ const AdminDashboard = () => {
             const token = localStorage.getItem("token");
 
             const scheduledDateTime = new Date(
-                `${scheduleData.date}T${scheduleData.time}`
+                `${scheduleData.date}T${scheduleData.time}:00`
             ).toISOString();
 
             await api.put(

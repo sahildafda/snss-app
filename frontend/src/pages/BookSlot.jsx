@@ -236,7 +236,16 @@ const BookSlot = () => {
             const data = new FormData();
 
             Object.keys(formData).forEach((key) => {
-                if (formData[key]) data.append(key, formData[key]);
+                if (formData[key]) {
+                    if (key === "paymentDateTime") {
+                        data.append(
+                            key,
+                            new Date(formData[key]).toISOString()
+                        );
+                    } else {
+                        data.append(key, formData[key]);
+                    }
+                }
             });
 
             if (formData.issueType === "Partner Issue") {
