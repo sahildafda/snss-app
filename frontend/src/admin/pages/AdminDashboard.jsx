@@ -150,9 +150,7 @@ const AdminDashboard = () => {
             setUpdatingId(selectedBookingId);
             const token = localStorage.getItem("token");
 
-            const scheduledDateTime = new Date(
-                `${scheduleData.date}T${scheduleData.time}:00`
-            ).toISOString();
+            const scheduledDateTime = new Date(`${scheduleData.date}T${scheduleData.time}`).toISOString();
 
             await api.put(
                 `/bookings/${selectedBookingId}/status`,
