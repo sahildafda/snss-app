@@ -208,11 +208,11 @@ exports.updateBookingStatus = async (req, res) => {
             let formattedDate = "";
 
             if (booking.scheduledDateTime) {
-                formattedDate = new Intl.DateTimeFormat("en-IN", {
+                formattedDate = date.toLocaleString("en-IN", {
                     timeZone: "Asia/Kolkata",
                     dateStyle: "full",
                     timeStyle: "short",
-                }).format(new Date(booking.scheduledDateTime));
+                });
             }
 
             subject = "Your Counselling Session Has Been Approved";
