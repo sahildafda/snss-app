@@ -206,6 +206,7 @@ exports.updateBookingStatus = async (req, res) => {
         if (status === "Approved") {
 
             let formattedDate = "";
+            const date = new Date(booking.scheduledDateTime);
 
             if (booking.scheduledDateTime) {
                 formattedDate = date.toLocaleString("en-IN", {
