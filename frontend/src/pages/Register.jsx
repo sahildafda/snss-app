@@ -108,16 +108,16 @@ const Register = () => {
         }
 
         const payload = {
-            name: form.fullName,
-            email: form.email,
-            mobileNumber: form.mobile,
+            name: form.fullName.trim(),
+            email: form.email.trim().toLowerCase(),
+            mobileNumber: form.mobile.trim(),
             gender: form.gender,
             dob: form.dob,
-            address: form.street,
+            address: form.street.trim(),
             landmark: "",
-            pincode: form.pincode,
-            city: form.city,
-            state: form.state,
+            pincode: form.pincode.trim(),
+            city: form.city.trim(),
+            state: form.state.trim(),
             password: form.password,
             confirmPassword: form.confirmPassword,
         };
@@ -126,7 +126,7 @@ const Register = () => {
             setLoading(true);
 
             await api.post("/auth/register/initiate", {
-                email: form.email,
+                email: form.email.trim().toLowerCase(),
             });
 
             setPendingPayload(payload);
@@ -164,7 +164,7 @@ const Register = () => {
             setLoading(true);
 
             await api.post("/auth/register/verify", {
-                email: form.email,
+                email: form.email.trim().toLowerCase(),
                 otp,
                 userData: pendingPayload,
             });
@@ -246,15 +246,15 @@ const Register = () => {
                                     value={form.email}
                                 />
 
-                                {/* ✅ UPDATED MOBILE + DOB SECTION */}
-                                <HStack align="flex-start" spacing={4}>
+                                <Stack direction={{ base: "column", sm: "row" }} align="stretch" spacing={4}>
                                     <FormControl>
                                         <FormLabel fontSize="sm" fontWeight="600">
                                             Mobile Number
                                         </FormLabel>
                                         <Input
                                             name="mobile"
-                                            placeholder="Enter mobile number"
+                                            placeholder="10-digit mobile"
+                                            maxLength={10}
                                             onChange={handleChange}
                                             value={form.mobile}
                                         />
@@ -272,7 +272,7 @@ const Register = () => {
                                             value={form.dob}
                                         />
                                     </FormControl>
-                                </HStack>
+                                </Stack>
 
                                 {/* Gender */}
                                 <Box>

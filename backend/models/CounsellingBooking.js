@@ -13,7 +13,7 @@ const counsellingBookingSchema = new mongoose.Schema(
 
         identityProofType: {
             type: String,
-            enum: ["Aadhar", "PAN", "Passport", "Driving License"],
+            enum: ["Aadhar", "PAN", "Passport", "Voter ID", "Driving License"],
             required: true,
         },
 
@@ -66,7 +66,13 @@ const counsellingBookingSchema = new mongoose.Schema(
 
         adminComment: { type: String },
 
+        sessionNotes: { type: String },
+
         meetingLink: { type: String },
+
+        calendlyEventUri: { type: String },
+
+        calendlyInviteeUri: { type: String },
 
         isFree: {
             type: Boolean,

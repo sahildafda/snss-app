@@ -14,7 +14,6 @@ import {
     Tr,
     Th,
     Td,
-    Stack,
     Modal,
     ModalOverlay,
     ModalContent,
@@ -23,42 +22,87 @@ import {
     ModalFooter,
     Spinner,
     useToast,
-    Image,
     CloseButton,
     VStack,
-    Divider,
     Grid,
-    GridItem,
     Textarea,
     SimpleGrid,
+    Switch,
+    FormControl,
+    FormLabel,
+    useBreakpointValue,
+    Icon,
+    Stack,
+    Tabs,
+    TabList,
+    TabPanels,
+    Tab,
+    TabPanel,
 } from "@chakra-ui/react";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useCallback } from "react";
+import {
+    FaWhatsapp,
+    FaDownload,
+    FaCog,
+    FaCheckCircle,
+    FaVideo,
+    FaChartPie,
+    FaCalendarAlt,
+    FaUsers,
+    FaHistory,
+    FaFileAlt,
+    FaSyncAlt,
+} from "react-icons/fa";
 import AdminHeader from "../components/AdminHeader";
+import OverviewAnalyticsTab from "../components/OverviewAnalyticsTab";
+import UsersTab from "../components/UsersTab";
+import ActivitiesTab from "../components/ActivitiesTab";
+import ReportsTab from "../components/ReportsTab";
+import ProtectedDocumentImage from "../components/ProtectedDocumentImage";
 import api from "../../services/api";
 
-const PAGE_SIZE = 5;
-const BASE_URL = import.meta.env.VITE_BASE_URL || "http://localhost:5000";
+const PAGE_SIZE = 8;
 
-/* ================= STAT CARD ================= */
-const StatCard = ({ title, value, color = "teal.400" }) => (
-    <Box bg="white" p={4} rounded="xl" shadow="sm" border="1px solid" borderColor="gray.100">
-        <Text fontSize="sm" color="gray.500">{title}</Text>
-        <Text fontSize="2xl" fontWeight="bold" color={color}>
+const StatCard = ({ title, value, subtext, color = "brand.600" }) => (
+    <Box
+        bg="white"
+        p={{ base: 4, md: 5 }}
+        rounded="2xl"
+        shadow="sm"
+        border="1px solid"
+        borderColor="gray.100"
+    >
+        <Text fontSize="xs" fontWeight="600" color="gray.500" textTransform="uppercase">
+            {title}
+        </Text>
+        <Text fontSize={{ base: "xl", md: "2xl" }} fontWeight="800" color={color} mt={1}>
             {value}
         </Text>
+        {subtext && (
+            <Text fontSize="xs" color="gray.400" mt={0.5}>
+                {subtext}
+            </Text>
+        )}
     </Box>
 );
 
+const statusColor = (status) => {
+    if (status === "Approved") return "green";
+    if (status === "Rejected") return "red";
+    if (status === "Completed") return "purple";
+    return "yellow";
+};
+
 const AdminDashboard = () => {
     const toast = useToast();
+    const isMobile = useBreakpointValue({ base: true, lg: false });
 
+    const [tabIndex, setTabIndex] = useState(0);
     const [sessions, setSessions] = useState([]);
+    const [overview, setOverview] = useState(null);
+    const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(false);
     const [updatingId, setUpdatingId] = useState(null);
-
-    const [isRejectOpen, setIsRejectOpen] = useState(false);
-    const [rejectBookingId, setRejectBookingId] = useState(null);
-    const [rejectReason, setRejectReason] = useState("");
 
     const [statusFilter, setStatusFilter] = useState("All");
     const [search, setSearch] = useState("");
@@ -66,76 +110,299 @@ const AdminDashboard = () => {
 
     const [selectedSession, setSelectedSession] = useState(null);
 
+    // Reject modal
+    const [isRejectOpen, setIsRejectOpen] = useState(false);
+    const [rejectBookingId, setRejectBookingId] = useState(null);
+    const [rejectReason, setRejectReason] = useState("");
+
+    // Schedule / Approve modal
     const [isScheduleOpen, setIsScheduleOpen] = useState(false);
     const [selectedBookingId, setSelectedBookingId] = useState(null);
     const [scheduleData, setScheduleData] = useState({
         date: "",
         time: "",
         type: "Online",
+        useCalendly: true,
+        meetingLink: "",
         comment: "",
     });
 
+    // Complete modal
+    const [isCompleteOpen, setIsCompleteOpen] = useState(false);
+    const [completeBookingId, setCompleteBookingId] = useState(null);
+    const [sessionNotes, setSessionNotes] = useState("");
+
+    // Settings modal
+    const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+    const [savingSettings, setSavingSettings] = useState(false);
+    const [settingsForm, setSettingsForm] = useState({
+        sessionFee: 2000,
+        freeSlotsLimit: 10,
+        freeOfferEnabled: true,
+        calendlySchedulingUrl: "",
+        whatsappNumber: "919898537396",
+    });
+
     /* ================= FETCH ================= */
-    useEffect(() => {
-        const fetchSessions = async () => {
-            try {
-                setLoading(true);
-                const token = localStorage.getItem("token");
+    const fetchAllData = useCallback(async () => {
+        try {
+            setLoading(true);
+            const token = localStorage.getItem("token");
+            const headers = { Authorization: `Bearer ${token}` };
 
-                const res = await api.get("/bookings", {
-                    headers: { Authorization: `Bearer ${token}` },
+            const [bookingsRes, settingsRes, overviewRes, usersRes] = await Promise.all([
+                api.get("/bookings", { headers }),
+                api.get("/settings/public"),
+                api.get("/admin/overview", { headers }),
+                api.get("/admin/users", { headers }),
+            ]);
+
+            setSessions(bookingsRes.data.bookings || []);
+            setOverview(overviewRes.data);
+            setUsers(usersRes.data.users || []);
+
+            if (settingsRes.data) {
+                setSettingsForm({
+                    sessionFee: settingsRes.data.sessionFee ?? 2000,
+                    freeSlotsLimit: settingsRes.data.freeSlotsLimit ?? 10,
+                    freeOfferEnabled: settingsRes.data.freeOfferEnabled ?? true,
+                    calendlySchedulingUrl: settingsRes.data.calendlySchedulingUrl || "",
+                    whatsappNumber: settingsRes.data.whatsappNumber || "919898537396",
                 });
-
-                setSessions(res.data.bookings || []);
-            } catch {
-                toast({ title: "Failed to load sessions", status: "error" });
-            } finally {
-                setLoading(false);
             }
-        };
-
-        fetchSessions();
+        } catch {
+            toast({ title: "Failed to load admin data", status: "error" });
+        } finally {
+            setLoading(false);
+        }
     }, [toast]);
 
-    /* ================= FILTER ================= */
+    useEffect(() => {
+        fetchAllData();
+    }, [fetchAllData]);
+
+    const refreshOverviewAndUsers = async () => {
+        try {
+            const token = localStorage.getItem("token");
+            const headers = { Authorization: `Bearer ${token}` };
+            const [overviewRes, usersRes] = await Promise.all([
+                api.get("/admin/overview", { headers }),
+                api.get("/admin/users", { headers }),
+            ]);
+            setOverview(overviewRes.data);
+            setUsers(usersRes.data.users || []);
+        } catch {
+            // silent refresh failure
+        }
+    };
+
+    /* ================= STATS & FILTER ================= */
+    const stats = useMemo(() => {
+        const totalRevenue = sessions.reduce((sum, s) => {
+            if (s.status !== "Rejected" && !s.isFree && s.payment?.amount) {
+                return sum + Number(s.payment.amount);
+            }
+            return sum;
+        }, 0);
+
+        return {
+            total: sessions.length,
+            pending: sessions.filter((s) => s.status === "Pending").length,
+            approved: sessions.filter((s) => s.status === "Approved").length,
+            completed: sessions.filter((s) => s.status === "Completed").length,
+            freeCount: sessions.filter((s) => s.isFree).length,
+            revenue: totalRevenue,
+        };
+    }, [sessions]);
+
     const filteredData = useMemo(() => {
+        const q = search.trim().toLowerCase();
         return sessions.filter((s) => {
-            const matchStatus =
-                statusFilter === "All" || s.status === statusFilter;
-
-            const matchSearch = s.user?.name
-                ?.toLowerCase()
-                .includes(search.toLowerCase());
-
+            const matchStatus = statusFilter === "All" || s.status === statusFilter;
+            const matchSearch =
+                !q ||
+                s.user?.name?.toLowerCase().includes(q) ||
+                s.user?.email?.toLowerCase().includes(q) ||
+                s.user?.mobileNumber?.includes(q) ||
+                s.payment?.transactionId?.toLowerCase().includes(q);
             return matchStatus && matchSearch;
         });
     }, [sessions, statusFilter, search]);
 
-    const totalPages = Math.ceil(filteredData.length / PAGE_SIZE);
-    const paginatedData = filteredData.slice(
-        (page - 1) * PAGE_SIZE,
-        page * PAGE_SIZE
-    );
+    const totalPages = Math.max(1, Math.ceil(filteredData.length / PAGE_SIZE));
+    const paginatedData = filteredData.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+    useEffect(() => {
+        setPage(1);
+    }, [statusFilter, search]);
+
+    /* ================= HELPERS ================= */
+    const openWhatsAppNotify = (booking) => {
+        const rawPhone = (booking.user?.mobileNumber || "").replace(/\D/g, "");
+        if (!rawPhone) {
+            return toast({ title: "Client mobile number not available", status: "warning" });
+        }
+        const phone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
+        const name = booking.user?.name || "Client";
+
+        let msg = `Namaste ${name}, this is Team Sarthi regarding your ${booking.issueType} counselling booking.`;
+
+        if (booking.status === "Approved") {
+            if (booking.counsellingMode === "Online" && !booking.scheduledDateTime) {
+                msg = `Namaste ${name}! Your Sarthi online counselling booking is APPROVED ✅. Please log in to your Sarthi Dashboard and click "Pick Your Time Slot" to choose your convenient time and get your Google Meet link.`;
+            } else if (booking.scheduledDateTime) {
+                const when = new Date(booking.scheduledDateTime).toLocaleString("en-IN", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                });
+                msg = `Namaste ${name}! Your Sarthi (${booking.counsellingMode}) counselling session is scheduled for ${when}.${booking.meetingLink ? ` Google Meet link: ${booking.meetingLink}` : ""}`;
+            }
+        } else if (booking.status === "Rejected") {
+            msg = `Namaste ${name}, regarding your Sarthi booking: ${booking.adminComment || "please contact us for clarification."}`;
+        }
+
+        window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+    };
+
+    const exportToCSV = () => {
+        if (filteredData.length === 0) {
+            return toast({ title: "No records to export", status: "info" });
+        }
+
+        const headers = [
+            "Client Name",
+            "Email",
+            "Mobile",
+            "City",
+            "Issue Type",
+            "Mode",
+            "Status",
+            "Fee Type",
+            "Amount",
+            "Transaction ID",
+            "Booked On",
+            "Scheduled On",
+            "Meeting Link",
+        ];
+
+        const rows = filteredData.map((b) => [
+            b.user?.name || "",
+            b.user?.email || "",
+            b.user?.mobileNumber || "",
+            b.user?.city || "",
+            b.issueType || "",
+            b.counsellingMode || "",
+            b.status || "",
+            b.isFree ? "Free" : "Paid",
+            b.isFree ? 0 : b.payment?.amount || 0,
+            b.payment?.transactionId || "",
+            b.createdAt ? new Date(b.createdAt).toLocaleString("en-IN") : "",
+            b.scheduledDateTime ? new Date(b.scheduledDateTime).toLocaleString("en-IN") : "",
+            b.meetingLink || "",
+        ]);
+
+        const csvContent = [headers, ...rows]
+            .map((row) =>
+                row.map((val) => `"${String(val).replace(/"/g, '""')}"`).join(",")
+            )
+            .join("\n");
+
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.setAttribute("download", `sarthi-bookings-${new Date().toISOString().slice(0, 10)}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    };
 
     /* ================= ACTIONS ================= */
+    const openApproveModal = (booking) => {
+        setSelectedBookingId(booking._id);
+        setScheduleData({
+            date: "",
+            time: "",
+            type: booking.counsellingMode || "Online",
+            useCalendly: booking.counsellingMode === "Online",
+            meetingLink: "",
+            comment: "",
+        });
+        setIsScheduleOpen(true);
+    };
+
+    const handleScheduleConfirm = async () => {
+        const isManualDateTime =
+            scheduleData.type === "Offline" || !scheduleData.useCalendly;
+
+        if (isManualDateTime && (!scheduleData.date || !scheduleData.time)) {
+            return toast({
+                title: "Please select date and time",
+                status: "warning",
+            });
+        }
+
+        try {
+            setUpdatingId(selectedBookingId);
+            const token = localStorage.getItem("token");
+
+            const scheduledDateTime =
+                isManualDateTime && scheduleData.date && scheduleData.time
+                    ? new Date(`${scheduleData.date}T${scheduleData.time}`).toISOString()
+                    : undefined;
+
+            const payload = {
+                status: "Approved",
+                counsellingMode: scheduleData.type,
+                adminComment: scheduleData.comment,
+                ...(scheduledDateTime ? { scheduledDateTime } : {}),
+                ...(!scheduleData.useCalendly && scheduleData.meetingLink
+                    ? { meetingLink: scheduleData.meetingLink }
+                    : {}),
+            };
+
+            const res = await api.put(`/bookings/${selectedBookingId}/status`, payload, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+
+            const updated = res.data.booking;
+            setSessions((prev) =>
+                prev.map((s) => (s._id === selectedBookingId ? updated : s))
+            );
+            refreshOverviewAndUsers();
+
+            toast({
+                title: "Session Approved",
+                description:
+                    scheduleData.type === "Online" && scheduleData.useCalendly
+                        ? "Client notified via email to pick their Calendly slot."
+                        : "Client notified via email.",
+                status: "success",
+            });
+            setIsScheduleOpen(false);
+        } catch {
+            toast({ title: "Failed to approve", status: "error" });
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
     const rejectBooking = async (id, reason) => {
         try {
             setUpdatingId(id);
             const token = localStorage.getItem("token");
 
-            await api.put(
+            const res = await api.put(
                 `/bookings/${id}/status`,
                 { status: "Rejected", adminComment: reason },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
 
             setSessions((prev) =>
-                prev.map((s) =>
-                    s._id === id
-                        ? { ...s, status: "Rejected", adminComment: reason }
-                        : s
-                )
+                prev.map((s) => (s._id === id ? res.data.booking : s))
             );
+            refreshOverviewAndUsers();
 
             toast({ title: "Session Rejected", status: "success" });
         } catch {
@@ -145,706 +412,756 @@ const AdminDashboard = () => {
         }
     };
 
-    const handleScheduleConfirm = async () => {
+    const handleCompleteConfirm = async () => {
         try {
-            setUpdatingId(selectedBookingId);
+            setUpdatingId(completeBookingId);
             const token = localStorage.getItem("token");
 
-            const scheduledDateTime = new Date(`${scheduleData.date}T${scheduleData.time}`).toISOString();
-
-            await api.put(
-                `/bookings/${selectedBookingId}/status`,
-                {
-                    status: "Approved",
-                    scheduledDateTime,
-                    adminComment: scheduleData.comment,
-                    counsellingMode: scheduleData.type,
-                },
+            const res = await api.put(
+                `/bookings/${completeBookingId}/status`,
+                { status: "Completed", sessionNotes },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
 
             setSessions((prev) =>
-                prev.map((s) =>
-                    s._id === selectedBookingId
-                        ? { ...s, status: "Approved", scheduledDateTime }
-                        : s
-                )
+                prev.map((s) => (s._id === completeBookingId ? res.data.booking : s))
             );
+            refreshOverviewAndUsers();
 
-            toast({ title: "Session Approved", status: "success" });
-            setIsScheduleOpen(false);
+            toast({ title: "Marked as Completed", status: "success" });
+            setIsCompleteOpen(false);
+            setSessionNotes("");
         } catch {
-            toast({ title: "Failed to approve", status: "error" });
+            toast({ title: "Failed to update booking", status: "error" });
         } finally {
             setUpdatingId(null);
         }
     };
 
-    const statusColor = (status) =>
-        status === "Approved"
-            ? "green"
-            : status === "Rejected"
-                ? "red"
-                : "yellow";
+    const handleSaveSettings = async () => {
+        try {
+            setSavingSettings(true);
+            const token = localStorage.getItem("token");
+            await api.put("/settings", settingsForm, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            toast({ title: "Platform settings saved", status: "success" });
+            setIsSettingsOpen(false);
+        } catch {
+            toast({ title: "Failed to update settings", status: "error" });
+        } finally {
+            setSavingSettings(false);
+        }
+    };
 
     return (
-        <Flex minH="100vh" bg="gray.50" direction="column">
-            <AdminHeader />
+        <Flex minH="100vh" bg="#F6FAF9" direction="column">
+            <AdminHeader onOpenSettings={() => setIsSettingsOpen(true)} />
 
-            <Box flex="1" p={6}>
-                <Heading mb={6}>Session Requests</Heading>
+            <Box flex="1" maxW="7xl" w="full" mx="auto" p={{ base: 4, md: 8 }}>
+                <Flex
+                    direction={{ base: "column", sm: "row" }}
+                    justify="space-between"
+                    align={{ base: "start", sm: "center" }}
+                    gap={3}
+                    mb={5}
+                >
+                    <Box>
+                        <Heading size={{ base: "md", md: "lg" }} color="gray.800">
+                            Admin Control Center
+                        </Heading>
+                        <Text fontSize="sm" color="gray.500">
+                            Analytics, users, activity logs, session approvals, and financial reports.
+                        </Text>
+                    </Box>
 
-                {/* ================= STATS ================= */}
-                <SimpleGrid columns={{ base: 2, md: 4 }} spacing={4} mb={6}>
-                    <StatCard title="Total" value={sessions.length} />
-                    <StatCard
-                        title="Pending"
-                        value={sessions.filter(s => s.status === "Pending").length}
-                        color="yellow.400"
-                    />
-                    <StatCard
-                        title="Approved"
-                        value={sessions.filter(s => s.status === "Approved").length}
-                        color="green.400"
-                    />
-                    <StatCard
-                        title="Rejected"
-                        value={sessions.filter(s => s.status === "Rejected").length}
-                        color="red.400"
-                    />
-                </SimpleGrid>
-
-                {/* ================= FILTER ================= */}
-                <Flex gap={3} mb={6} bg="white" p={4} rounded="xl" shadow="sm">
-                    <Select
-                        maxW="200px"
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                    >
-                        <option value="All">All</option>
-                        <option value="Pending">Pending</option>
-                        <option value="Approved">Approved</option>
-                        <option value="Rejected">Rejected</option>
-                    </Select>
-
-                    <Input
-                        placeholder="Search..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
+                    <HStack>
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            bg="white"
+                            rounded="full"
+                            leftIcon={<Icon as={FaSyncAlt} />}
+                            isLoading={loading}
+                            onClick={fetchAllData}
+                        >
+                            Refresh
+                        </Button>
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            bg="white"
+                            rounded="full"
+                            leftIcon={<Icon as={FaCog} />}
+                            onClick={() => setIsSettingsOpen(true)}
+                            display={{ base: "flex", md: "none" }}
+                        >
+                            Settings
+                        </Button>
+                    </HStack>
                 </Flex>
 
-                {/* ================= TABLE ================= */}
-                {loading ? (
-                    <Flex justify="center" minH="200px">
-                        <Spinner size="xl" />
-                    </Flex>
-                ) : (
-                    <Box bg="white" rounded="2xl" shadow="md" py={4}>
-                        <Table>
-                            <Thead bg="gray.100">
-                                <Tr>
-                                    <Th>Client</Th>
-                                    <Th>Date</Th>
-                                    <Th>Mode</Th>
-                                    <Th>Status</Th>
-                                    <Th>Actions</Th>
-                                </Tr>
-                            </Thead>
-                            <Tbody>
-                                {paginatedData.map((r) => (
-                                    <Tr key={r._id} _hover={{ bg: "gray.50" }}>
-                                        <Td>{r.user?.name}</Td>
-                                        <Td>{new Date(r.createdAt).toLocaleString()}</Td>
-                                        <Td>{r.counsellingMode}</Td>
-                                        <Td>
-                                            <Badge px={3} py={1} rounded="full" colorScheme={statusColor(r.status)}>
-                                                {r.status}
-                                            </Badge>
-                                        </Td>
-                                        <Td>
-                                            <HStack>
-                                                <Button size="xs" onClick={() => setSelectedSession(r)}>
-                                                    View
-                                                </Button>
-
-                                                {r.status === "Pending" && (
-                                                    <>
-                                                        <Button size="xs" colorScheme="green"
-                                                            onClick={() => {
-                                                                setSelectedBookingId(r._id);
-                                                                setIsScheduleOpen(true);
-                                                            }}>
-                                                            Approve
-                                                        </Button>
-
-                                                        <Button size="xs" colorScheme="red" variant="outline"
-                                                            onClick={() => {
-                                                                setRejectBookingId(r._id);
-                                                                setIsRejectOpen(true);
-                                                            }}>
-                                                            Reject
-                                                        </Button>
-                                                    </>
-                                                )}
-                                            </HStack>
-                                        </Td>
-                                    </Tr>
-                                ))}
-                            </Tbody>
-                        </Table>
-
-                        <Flex mt={4} justify="space-between" align="center">
-                            <Button
-                                size="sm"
-                                onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
-                                isDisabled={page === 1}
-                            >
-                                Previous
-                            </Button>
-
-                            <HStack>
-                                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                                    <Button
-                                        key={p}
-                                        size="sm"
-                                        colorScheme={page === p ? "teal" : "gray"}
-                                        onClick={() => setPage(p)}
-                                    >
-                                        {p}
-                                    </Button>
-                                ))}
-                            </HStack>
-
-                            <Button
-                                size="sm"
-                                onClick={() =>
-                                    setPage((prev) => Math.min(prev + 1, totalPages))
-                                }
-                                isDisabled={page === totalPages}
-                            >
-                                Next
-                            </Button>
-                        </Flex>
+                <Tabs
+                    index={tabIndex}
+                    onChange={(idx) => setTabIndex(idx)}
+                    variant="unstyled"
+                    isLazy
+                >
+                    <Box
+                        overflowX="auto"
+                        pb={2}
+                        mb={5}
+                        sx={{
+                            "&::-webkit-scrollbar": { display: "none" },
+                            scrollbarWidth: "none",
+                        }}
+                    >
+                        <TabList
+                            bg="white"
+                            p={1.5}
+                            rounded="2xl"
+                            shadow="sm"
+                            border="1px solid"
+                            borderColor="gray.100"
+                            display="inline-flex"
+                            minW={{ base: "max-content", md: "full" }}
+                            gap={1.5}
+                        >
+                            <AdminTab icon={FaChartPie} label="Overview" />
+                            <AdminTab
+                                icon={FaCalendarAlt}
+                                label="Sessions"
+                                badge={stats.pending > 0 ? stats.pending : null}
+                                badgeColor="orange"
+                            />
+                            <AdminTab
+                                icon={FaUsers}
+                                label="Users"
+                                badge={users.length > 0 ? users.length : null}
+                                badgeColor="teal"
+                            />
+                            <AdminTab icon={FaHistory} label="Activities" />
+                            <AdminTab icon={FaFileAlt} label="Reports" />
+                        </TabList>
                     </Box>
-                )}
+
+                    {loading && !overview ? (
+                        <Flex justify="center" align="center" minH="300px">
+                            <Spinner size="xl" color="brand.500" />
+                        </Flex>
+                    ) : (
+                        <TabPanels>
+                            {/* TAB 0: OVERVIEW & ANALYTICS */}
+                            <TabPanel p={0}>
+                                <OverviewAnalyticsTab
+                                    overview={overview}
+                                    onSwitchTab={(idx) => setTabIndex(idx)}
+                                />
+                            </TabPanel>
+
+                            {/* TAB 1: SESSIONS MANAGEMENT */}
+                            <TabPanel p={0}>
+                                <VStack spacing={5} align="stretch">
+                                    <Flex justify="space-between" align="center" wrap="wrap" gap={3}>
+                                        <Heading size="md">Session Requests ({filteredData.length})</Heading>
+                                        <Button
+                                            size="sm"
+                                            leftIcon={<Icon as={FaDownload} />}
+                                            variant="primary"
+                                            rounded="full"
+                                            onClick={exportToCSV}
+                                        >
+                                            Export CSV
+                                        </Button>
+                                    </Flex>
+
+                                    <SimpleGrid columns={{ base: 2, md: 5 }} spacing={4}>
+                                        <StatCard title="Total" value={stats.total} />
+                                        <StatCard title="Pending" value={stats.pending} color="orange.500" />
+                                        <StatCard title="Approved" value={stats.approved} color="green.600" />
+                                        <StatCard title="Completed" value={stats.completed} color="purple.600" />
+                                        <StatCard
+                                            title="Revenue"
+                                            value={`₹${stats.revenue.toLocaleString("en-IN")}`}
+                                            subtext={`${stats.freeCount} Free`}
+                                            color="teal.600"
+                                        />
+                                    </SimpleGrid>
+
+                                    <Stack
+                                        direction={{ base: "column", sm: "row" }}
+                                        gap={3}
+                                        bg="white"
+                                        p={4}
+                                        rounded="2xl"
+                                        shadow="sm"
+                                        border="1px solid"
+                                        borderColor="gray.100"
+                                    >
+                                        <Select
+                                            maxW={{ base: "full", sm: "210px" }}
+                                            value={statusFilter}
+                                            onChange={(e) => setStatusFilter(e.target.value)}
+                                        >
+                                            <option value="All">All Statuses</option>
+                                            <option value="Pending">Pending</option>
+                                            <option value="Approved">Approved</option>
+                                            <option value="Completed">Completed</option>
+                                            <option value="Rejected">Rejected</option>
+                                        </Select>
+
+                                        <Input
+                                            placeholder="Search by client name, email, mobile, or Transaction ID..."
+                                            value={search}
+                                            onChange={(e) => setSearch(e.target.value)}
+                                        />
+                                    </Stack>
+
+                                    {paginatedData.length === 0 ? (
+                                        <Box bg="white" p={10} rounded="2xl" textAlign="center" shadow="sm">
+                                            <Text color="gray.500">No bookings match your filter.</Text>
+                                        </Box>
+                                    ) : isMobile ? (
+                                        <VStack spacing={4} align="stretch">
+                                            {paginatedData.map((r) => (
+                                                <Box
+                                                    key={r._id}
+                                                    bg="white"
+                                                    p={4}
+                                                    rounded="2xl"
+                                                    shadow="sm"
+                                                    border="1px solid"
+                                                    borderColor="gray.100"
+                                                >
+                                                    <Flex justify="space-between" align="start" mb={2}>
+                                                        <Box>
+                                                            <Text fontWeight="700" fontSize="md">{r.user?.name}</Text>
+                                                            <Text fontSize="xs" color="gray.500">{r.user?.mobileNumber}</Text>
+                                                        </Box>
+                                                        <Badge px={2.5} py={0.5} rounded="full" colorScheme={statusColor(r.status)}>
+                                                            {r.status}
+                                                        </Badge>
+                                                    </Flex>
+
+                                                    <Text fontSize="xs" color="gray.600" mb={1}>
+                                                        <strong>{r.issueType}</strong> • {r.counsellingMode} •{" "}
+                                                        {r.isFree ? "Free" : `₹${r.payment?.amount || 0}`}
+                                                    </Text>
+
+                                                    <Text fontSize="xs" color="gray.500" mb={3}>
+                                                        {r.scheduledDateTime
+                                                            ? `Scheduled: ${new Date(r.scheduledDateTime).toLocaleString("en-IN")}`
+                                                            : r.calendlyEventUri
+                                                            ? "Slot booked via Calendly"
+                                                            : `Booked: ${new Date(r.createdAt).toLocaleString("en-IN")}`}
+                                                    </Text>
+
+                                                    <Flex wrap="wrap" gap={2}>
+                                                        <Button size="xs" variant="outline" rounded="full" onClick={() => setSelectedSession(r)}>
+                                                            View
+                                                        </Button>
+                                                        <Button
+                                                            size="xs"
+                                                            colorScheme="whatsapp"
+                                                            rounded="full"
+                                                            leftIcon={<Icon as={FaWhatsapp} />}
+                                                            onClick={() => openWhatsAppNotify(r)}
+                                                        >
+                                                            WhatsApp
+                                                        </Button>
+                                                        {r.status === "Pending" && (
+                                                            <>
+                                                                <Button size="xs" colorScheme="green" rounded="full" onClick={() => openApproveModal(r)}>
+                                                                    Approve
+                                                                </Button>
+                                                                <Button
+                                                                    size="xs"
+                                                                    colorScheme="red"
+                                                                    variant="outline"
+                                                                    rounded="full"
+                                                                    onClick={() => {
+                                                                        setRejectBookingId(r._id);
+                                                                        setRejectReason("");
+                                                                        setIsRejectOpen(true);
+                                                                    }}
+                                                                >
+                                                                    Reject
+                                                                </Button>
+                                                            </>
+                                                        )}
+                                                        {r.status === "Approved" && (
+                                                            <Button
+                                                                size="xs"
+                                                                colorScheme="purple"
+                                                                rounded="full"
+                                                                leftIcon={<Icon as={FaCheckCircle} />}
+                                                                onClick={() => {
+                                                                    setCompleteBookingId(r._id);
+                                                                    setSessionNotes(r.sessionNotes || "");
+                                                                    setIsCompleteOpen(true);
+                                                                }}
+                                                            >
+                                                                Complete
+                                                            </Button>
+                                                        )}
+                                                    </Flex>
+                                                </Box>
+                                            ))}
+                                        </VStack>
+                                    ) : (
+                                        <Box bg="white" rounded="2xl" shadow="sm" border="1px solid" borderColor="gray.100" overflowX="auto">
+                                            <Table variant="simple">
+                                                <Thead bg="gray.50">
+                                                    <Tr>
+                                                        <Th>Client</Th>
+                                                        <Th>Date / Scheduled</Th>
+                                                        <Th>Mode & Fee</Th>
+                                                        <Th>Status</Th>
+                                                        <Th>Actions</Th>
+                                                    </Tr>
+                                                </Thead>
+                                                <Tbody>
+                                                    {paginatedData.map((r) => (
+                                                        <Tr key={r._id} _hover={{ bg: "gray.50" }}>
+                                                            <Td>
+                                                                <Text fontWeight="600" fontSize="sm">{r.user?.name}</Text>
+                                                                <Text fontSize="xs" color="gray.500">{r.user?.mobileNumber}</Text>
+                                                            </Td>
+                                                            <Td>
+                                                                {r.scheduledDateTime ? (
+                                                                    <>
+                                                                        <Text fontSize="sm" fontWeight="600" color="brand.700">
+                                                                            {new Date(r.scheduledDateTime).toLocaleString("en-IN", {
+                                                                                dateStyle: "medium",
+                                                                                timeStyle: "short",
+                                                                            })}
+                                                                        </Text>
+                                                                        <Text fontSize="xs" color="gray.400">Scheduled Slot</Text>
+                                                                    </>
+                                                                ) : (
+                                                                    <>
+                                                                        <Text fontSize="sm">
+                                                                            {new Date(r.createdAt).toLocaleDateString("en-IN")}
+                                                                        </Text>
+                                                                        <Text fontSize="xs" color={r.calendlyEventUri ? "green.600" : "gray.400"}>
+                                                                            {r.status === "Approved" && r.counsellingMode === "Online"
+                                                                                ? r.calendlyEventUri
+                                                                                    ? "Booked via Calendly"
+                                                                                    : "Awaiting Calendly slot"
+                                                                                : "Requested date"}
+                                                                        </Text>
+                                                                    </>
+                                                                )}
+                                                            </Td>
+                                                            <Td>
+                                                                <Text fontSize="sm" fontWeight="600">{r.counsellingMode}</Text>
+                                                                <Text fontSize="xs" color={r.isFree ? "green.600" : "gray.600"}>
+                                                                    {r.isFree ? "Free Offer" : `₹${r.payment?.amount || 0}`}
+                                                                </Text>
+                                                            </Td>
+                                                            <Td>
+                                                                <Badge px={3} py={1} rounded="full" colorScheme={statusColor(r.status)}>
+                                                                    {r.status}
+                                                                </Badge>
+                                                            </Td>
+                                                            <Td>
+                                                                <HStack spacing={1.5} wrap="wrap">
+                                                                    <Button size="xs" rounded="full" onClick={() => setSelectedSession(r)}>
+                                                                        View
+                                                                    </Button>
+
+                                                                    <Button
+                                                                        size="xs"
+                                                                        colorScheme="whatsapp"
+                                                                        rounded="full"
+                                                                        leftIcon={<Icon as={FaWhatsapp} />}
+                                                                        onClick={() => openWhatsAppNotify(r)}
+                                                                    >
+                                                                        Notify
+                                                                    </Button>
+
+                                                                    {r.status === "Pending" && (
+                                                                        <>
+                                                                            <Button
+                                                                                size="xs"
+                                                                                colorScheme="green"
+                                                                                rounded="full"
+                                                                                onClick={() => openApproveModal(r)}
+                                                                            >
+                                                                                Approve
+                                                                            </Button>
+
+                                                                            <Button
+                                                                                size="xs"
+                                                                                colorScheme="red"
+                                                                                variant="outline"
+                                                                                rounded="full"
+                                                                                onClick={() => {
+                                                                                    setRejectBookingId(r._id);
+                                                                                    setRejectReason("");
+                                                                                    setIsRejectOpen(true);
+                                                                                }}
+                                                                            >
+                                                                                Reject
+                                                                            </Button>
+                                                                        </>
+                                                                    )}
+
+                                                                    {r.status === "Approved" && (
+                                                                        <Button
+                                                                            size="xs"
+                                                                            colorScheme="purple"
+                                                                            rounded="full"
+                                                                            onClick={() => {
+                                                                                setCompleteBookingId(r._id);
+                                                                                setSessionNotes(r.sessionNotes || "");
+                                                                                setIsCompleteOpen(true);
+                                                                            }}
+                                                                        >
+                                                                            Complete
+                                                                        </Button>
+                                                                    )}
+                                                                </HStack>
+                                                            </Td>
+                                                        </Tr>
+                                                    ))}
+                                                </Tbody>
+                                            </Table>
+                                        </Box>
+                                    )}
+
+                                    {filteredData.length > PAGE_SIZE && (
+                                        <Flex justify="space-between" align="center" px={2}>
+                                            <Button
+                                                size="sm"
+                                                rounded="full"
+                                                onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
+                                                isDisabled={page === 1}
+                                            >
+                                                Previous
+                                            </Button>
+
+                                            <Text fontSize="sm" color="gray.600" fontWeight="600">
+                                                Page {page} of {totalPages}
+                                            </Text>
+
+                                            <Button
+                                                size="sm"
+                                                rounded="full"
+                                                onClick={() => setPage((prev) => Math.min(prev + 1, totalPages))}
+                                                isDisabled={page === totalPages}
+                                            >
+                                                Next
+                                            </Button>
+                                        </Flex>
+                                    )}
+                                </VStack>
+                            </TabPanel>
+
+                            {/* TAB 2: USERS */}
+                            <TabPanel p={0}>
+                                <UsersTab users={users} onRefreshUsers={refreshOverviewAndUsers} />
+                            </TabPanel>
+
+                            {/* TAB 3: ACTIVITIES */}
+                            <TabPanel p={0}>
+                                <ActivitiesTab activities={overview?.activities || []} />
+                            </TabPanel>
+
+                            {/* TAB 4: REPORTS */}
+                            <TabPanel p={0}>
+                                <ReportsTab sessions={sessions} users={users} />
+                            </TabPanel>
+                        </TabPanels>
+                    )}
+                </Tabs>
             </Box>
 
-            {/* ================= FULL DETAILS MODAL (MOBILE RESPONSIVE) ================= */}
+            {/* ================= FULL DETAILS MODAL ================= */}
             <Modal
                 isOpen={Boolean(selectedSession)}
                 onClose={() => setSelectedSession(null)}
-                size={{ base: "full", md: "xl", lg: "full" }}
+                size={{ base: "full", md: "3xl" }}
                 scrollBehavior="inside"
             >
-                <ModalOverlay />
-                <ModalContent
-                    m={{ base: 0, md: 0 }}
-                    maxH={{ base: "100vh", md: "90vh" }}
-                >
+                <ModalOverlay backdropFilter="blur(4px)" />
+                <ModalContent rounded={{ base: "none", md: "2xl" }}>
                     <Flex
                         px={{ base: 4, md: 6 }}
-                        py={{ base: 3, md: 4 }}
+                        py={4}
                         justify="space-between"
                         align="center"
                         borderBottom="1px solid #eee"
-                        position="sticky"
-                        top={0}
                         bg="white"
-                        zIndex={1}
                     >
-                        <Heading size={{ base: "sm", md: "md" }}>
-                            Session Details
-                        </Heading>
-                        <CloseButton
-                            size={{ base: "md", md: "lg" }}
-                            onClick={() => setSelectedSession(null)}
-                        />
+                        <Heading size="md">Session Details</Heading>
+                        <CloseButton onClick={() => setSelectedSession(null)} />
                     </Flex>
 
-                    <ModalBody
-                        bg="gray.50"
-                        py={{ base: 4, md: 6, lg: 8 }}
-                        px={{ base: 3, md: 6, lg: 8 }}
-                    >
+                    <ModalBody bg="gray.50" py={6} px={{ base: 4, md: 6 }}>
                         {selectedSession && (
-                            <Box maxW="1100px" mx="auto">
-                                <VStack spacing={{ base: 4, md: 6 }} align="stretch">
-                                    {/* CLIENT INFO */}
-                                    <Box
-                                        bg="white"
-                                        p={{ base: 4, md: 6 }}
-                                        rounded="xl"
-                                        shadow="sm"
-                                    >
-                                        <Heading
-                                            size={{ base: "xs", md: "sm" }}
-                                            mb={{ base: 3, md: 4 }}
-                                            color="teal.600"
-                                        >
-                                            Client Information
-                                        </Heading>
-                                        <VStack align="stretch" spacing={2}>
-                                            <Grid
-                                                templateColumns={{
-                                                    base: "1fr",
-                                                    sm: "120px 1fr",
-                                                }}
-                                                gap={2}
-                                                fontSize={{ base: "sm", md: "md" }}
-                                            >
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Name:
-                                                </Text>
-                                                <Text>{selectedSession.user?.name}</Text>
+                            <VStack spacing={5} align="stretch">
+                                <Box bg="white" p={5} rounded="xl" shadow="sm">
+                                    <Heading size="sm" mb={3} color="brand.600">
+                                        Client Information
+                                    </Heading>
+                                    <Grid templateColumns={{ base: "1fr", sm: "130px 1fr" }} gap={2} fontSize="sm">
+                                        <Text fontWeight="600" color="gray.600">Name:</Text>
+                                        <Text>{selectedSession.user?.name}</Text>
 
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Religion:
-                                                </Text>
-                                                <Text>{selectedSession.religion || "-"}</Text>
+                                        <Text fontWeight="600" color="gray.600">Mobile:</Text>
+                                        <Text>{selectedSession.user?.mobileNumber}</Text>
 
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Caste:
-                                                </Text>
-                                                <Text>{selectedSession.caste || "-"}</Text>
+                                        <Text fontWeight="600" color="gray.600">Email:</Text>
+                                        <Text wordBreak="break-word">{selectedSession.user?.email}</Text>
 
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Email:
+                                        <Text fontWeight="600" color="gray.600">Religion / Caste:</Text>
+                                        <Text>{selectedSession.religion} / {selectedSession.caste}</Text>
+
+                                        <Text fontWeight="600" color="gray.600">Address:</Text>
+                                        <Text>
+                                            {selectedSession.user?.address}, {selectedSession.user?.city} -{" "}
+                                            {selectedSession.user?.pincode}
+                                        </Text>
+                                    </Grid>
+                                </Box>
+
+                                <Box bg="white" p={5} rounded="xl" shadow="sm">
+                                    <Heading size="sm" mb={3} color="brand.600">
+                                        Identity Proof
+                                    </Heading>
+                                    <Grid templateColumns={{ base: "1fr", sm: "130px 1fr" }} gap={2} fontSize="sm">
+                                        <Text fontWeight="600" color="gray.600">Type / No:</Text>
+                                        <Text>
+                                            {selectedSession.identityProofType} — {selectedSession.identityProofNumber}
+                                        </Text>
+                                    </Grid>
+                                    {selectedSession.identityProofImage && (
+                                        <Box mt={3}>
+                                            <ProtectedDocumentImage
+                                                bookingId={selectedSession._id}
+                                                type="identity"
+                                                alt="Identity Proof"
+                                            />
+                                        </Box>
+                                    )}
+                                </Box>
+
+                                <Box bg="white" p={5} rounded="xl" shadow="sm">
+                                    <Heading size="sm" mb={3} color="brand.600">
+                                        Session & Schedule Details
+                                    </Heading>
+                                    <Grid templateColumns={{ base: "1fr", sm: "140px 1fr" }} gap={2} fontSize="sm">
+                                        <Text fontWeight="600" color="gray.600">Issue:</Text>
+                                        <Text>{selectedSession.issueType} (Since: {selectedSession.issueSince})</Text>
+
+                                        {selectedSession.partnerDetails && (
+                                            <>
+                                                <Text fontWeight="600" color="gray.600">Partner:</Text>
+                                                <Text>
+                                                    {selectedSession.partnerDetails.name} ({selectedSession.partnerDetails.age} yrs)
                                                 </Text>
-                                                <Text
-                                                    wordBreak="break-word"
-                                                    fontSize={{ base: "xs", sm: "sm", md: "md" }}
+                                            </>
+                                        )}
+
+                                        <Text fontWeight="600" color="gray.600">Notes:</Text>
+                                        <Text whiteSpace="pre-wrap">
+                                            {selectedSession.additionalNote || "None provided"}
+                                        </Text>
+
+                                        <Text fontWeight="600" color="gray.600">Mode & Status:</Text>
+                                        <HStack>
+                                            <Text>{selectedSession.counsellingMode}</Text>
+                                            <Badge colorScheme={statusColor(selectedSession.status)}>
+                                                {selectedSession.status}
+                                            </Badge>
+                                        </HStack>
+
+                                        {selectedSession.scheduledDateTime && (
+                                            <>
+                                                <Text fontWeight="600" color="gray.600">Scheduled Time:</Text>
+                                                <Text fontWeight="600" color="brand.700">
+                                                    {new Date(selectedSession.scheduledDateTime).toLocaleString("en-IN")}
+                                                </Text>
+                                            </>
+                                        )}
+
+                                        {selectedSession.meetingLink && (
+                                            <>
+                                                <Text fontWeight="600" color="gray.600">Meeting Link:</Text>
+                                                <Button
+                                                    as="a"
+                                                    href={selectedSession.meetingLink}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    size="xs"
+                                                    colorScheme="green"
+                                                    w="fit-content"
+                                                    leftIcon={<Icon as={FaVideo} />}
                                                 >
-                                                    {selectedSession.user?.email}
-                                                </Text>
+                                                    Open Meet Link
+                                                </Button>
+                                            </>
+                                        )}
 
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Mobile:
-                                                </Text>
-                                                <Text>
-                                                    {selectedSession.user?.mobileNumber}
-                                                </Text>
+                                        {selectedSession.adminComment && (
+                                            <>
+                                                <Text fontWeight="600" color="gray.600">Admin Note:</Text>
+                                                <Text>{selectedSession.adminComment}</Text>
+                                            </>
+                                        )}
 
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Address:
-                                                </Text>
-                                                <Text>{selectedSession.user?.address}</Text>
+                                        {selectedSession.sessionNotes && (
+                                            <>
+                                                <Text fontWeight="600" color="gray.600">Counsellor Notes:</Text>
+                                                <Text whiteSpace="pre-wrap">{selectedSession.sessionNotes}</Text>
+                                            </>
+                                        )}
+                                    </Grid>
+                                </Box>
 
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    City:
-                                                </Text>
-                                                <Text>{selectedSession.user?.city}</Text>
-
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Pincode:
-                                                </Text>
-                                                <Text>{selectedSession.user?.pincode}</Text>
-                                            </Grid>
-                                        </VStack>
-                                    </Box>
-
-                                    {/* IDENTITY */}
-                                    <Box
-                                        bg="white"
-                                        p={{ base: 4, md: 6 }}
-                                        rounded="xl"
-                                        shadow="sm"
-                                    >
-                                        <Heading
-                                            size={{ base: "xs", md: "sm" }}
-                                            mb={{ base: 3, md: 4 }}
-                                            color="teal.600"
-                                        >
-                                            Identity Proof
-                                        </Heading>
-                                        <VStack align="stretch" spacing={2}>
-                                            <Grid
-                                                templateColumns={{
-                                                    base: "1fr",
-                                                    sm: "140px 1fr",
-                                                }}
-                                                gap={2}
-                                                fontSize={{ base: "sm", md: "md" }}
-                                            >
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Type:
-                                                </Text>
-                                                <Text>
-                                                    {selectedSession.identityProofType}
-                                                </Text>
-
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Number:
-                                                </Text>
-                                                <Text>
-                                                    {selectedSession.identityProofNumber}
-                                                </Text>
-                                            </Grid>
-
-                                            {selectedSession.identityProofImage && (
-                                                <Box mt={3}>
-                                                    <Text
-                                                        fontWeight="semibold"
-                                                        color="gray.600"
-                                                        mb={2}
-                                                        fontSize={{ base: "sm", md: "md" }}
-                                                    >
-                                                        Document Image:
-                                                    </Text>
-                                                    <Image
-                                                        src={`${BASE_URL}${selectedSession.identityProofImage}`}
-                                                        maxH={{ base: "200px", md: "300px" }}
-                                                        w="100%"
-                                                        objectFit="contain"
-                                                        rounded="md"
-                                                        border="1px solid"
-                                                        borderColor="gray.200"
-                                                    />
-                                                </Box>
-                                            )}
-                                        </VStack>
-                                    </Box>
-
-                                    {/* SESSION INFO */}
-                                    <Box
-                                        bg="white"
-                                        p={{ base: 4, md: 6 }}
-                                        rounded="xl"
-                                        shadow="sm"
-                                    >
-                                        <Heading
-                                            size={{ base: "xs", md: "sm" }}
-                                            mb={{ base: 3, md: 4 }}
-                                            color="teal.600"
-                                        >
-                                            Session Information
-                                        </Heading>
-                                        <VStack align="stretch" spacing={2}>
-                                            <Grid
-                                                templateColumns={{
-                                                    base: "1fr",
-                                                    sm: "140px 1fr",
-                                                }}
-                                                gap={2}
-                                                fontSize={{ base: "sm", md: "md" }}
-                                            >
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Issue:
-                                                </Text>
-                                                <Text>{selectedSession.issueType}</Text>
-
-                                                {selectedSession.partnerDetails && (
-                                                    <>
-                                                        <Text fontWeight="semibold" color="gray.600">
-                                                            Partner Name:
-                                                        </Text>
-                                                        <Text>{selectedSession.partnerDetails.name}</Text>
-
-                                                        <Text fontWeight="semibold" color="gray.600">
-                                                            Partner Age:
-                                                        </Text>
-                                                        <Text>{selectedSession.partnerDetails.age}</Text>
-                                                    </>
-                                                )}
-
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Additional Info:
-                                                </Text>
-                                                <Text whiteSpace="pre-wrap">
-                                                    {selectedSession.additionalNote || "No additional info provided"}
-                                                </Text>
-
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Since:
-                                                </Text>
-                                                <Text>{selectedSession.issueSince}</Text>
-
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Mode:
-                                                </Text>
-                                                <Text>{selectedSession.counsellingMode}</Text>
-
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Status:
-                                                </Text>
-                                                <Box>
-                                                    <Badge
-                                                        colorScheme={statusColor(
-                                                            selectedSession.status
-                                                        )}
-                                                    >
-                                                        {selectedSession.status}
-                                                    </Badge>
-                                                </Box>
-
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Booked On:
-                                                </Text>
-                                                <Text fontSize={{ base: "xs", sm: "sm", md: "md" }}>
-                                                    {new Date(
-                                                        selectedSession.createdAt
-                                                    ).toLocaleString()}
-                                                </Text>
-
-                                                {selectedSession.scheduledDateTime && (
-                                                    <>
-                                                        <Text
-                                                            fontWeight="semibold"
-                                                            color="gray.600"
-                                                        >
-                                                            Scheduled:
-                                                        </Text>
-                                                        <Text
-                                                            fontSize={{
-                                                                base: "xs",
-                                                                sm: "sm",
-                                                                md: "md",
-                                                            }}
-                                                        >
-                                                            {new Date(
-                                                                selectedSession.scheduledDateTime
-                                                            ).toLocaleString()}
-                                                        </Text>
-                                                    </>
-                                                )}
-
-                                                {selectedSession.adminComment && (
-                                                    <>
-                                                        <Text
-                                                            fontWeight="semibold"
-                                                            color="gray.600"
-                                                        >
-                                                            Admin Note:
-                                                        </Text>
-                                                        <Text>
-                                                            {selectedSession.adminComment}
-                                                        </Text>
-                                                    </>
-                                                )}
-
-                                                {selectedSession.payment?.amount === 0 && (
-                                                    <>
-                                                        <Text fontWeight="semibold" color="gray.600">
-                                                            Offer:
-                                                        </Text>
-                                                        <Badge colorScheme="purple">Free Session 🎁</Badge>
-                                                    </>
-                                                )}
-                                            </Grid>
-                                        </VStack>
-                                    </Box>
-
-
-
-                                    {/* PAYMENT */}
-                                    <Box
-                                        bg="white"
-                                        p={{ base: 4, md: 6 }}
-                                        rounded="xl"
-                                        shadow="sm"
-                                    >
-                                        <Heading
-                                            size={{ base: "xs", md: "sm" }}
-                                            mb={{ base: 3, md: 4 }}
-                                            color="teal.600"
-                                        >
-                                            Payment Details
-                                        </Heading>
-                                        <VStack align="stretch" spacing={2}>
-                                            <Grid
-                                                templateColumns={{
-                                                    base: "1fr",
-                                                    sm: "140px 1fr",
-                                                }}
-                                                gap={2}
-                                                fontSize={{ base: "sm", md: "md" }}
-                                            >
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Amount:
-                                                </Text>
-                                                <Text fontWeight="bold" color="green.600">
-                                                    ₹{selectedSession.payment?.amount || "0"}
-                                                </Text>
-
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Transaction ID:
-                                                </Text>
-                                                <Text>
-                                                    {selectedSession.payment?.transactionId || "-"}
-                                                </Text>
-
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Payment Time:
-                                                </Text>
-                                                <Text>
-                                                    {selectedSession.payment?.paymentDateTime
-                                                        ? new Date(selectedSession.payment.paymentDateTime).toLocaleString()
-                                                        : "-"}
-                                                </Text>
-
-                                                <Text fontWeight="semibold" color="gray.600">
-                                                    Payment Status:
-                                                </Text>
-                                                <Text color={selectedSession.payment?.amount ? "green.500" : "gray.500"}>
-                                                    {selectedSession.payment?.amount ? "Paid" : "Free Session"}
-                                                </Text>
-                                            </Grid>
-
-                                            {selectedSession.payment?.paymentScreenshot && (
-                                                <Box mt={3}>
-                                                    <Text
-                                                        fontWeight="semibold"
-                                                        color="gray.600"
-                                                        mb={2}
-                                                        fontSize={{ base: "sm", md: "md" }}
-                                                    >
-                                                        Payment Screenshot:
-                                                    </Text>
-                                                    <Image
-                                                        src={`${BASE_URL}${selectedSession.payment.paymentScreenshot}`}
-                                                        maxH={{ base: "200px", md: "300px" }}
-                                                        w="100%"
-                                                        objectFit="contain"
-                                                        rounded="md"
-                                                        border="1px solid"
-                                                        borderColor="gray.200"
-                                                    />
-                                                </Box>
-                                            )}
-                                        </VStack>
-                                    </Box>
-                                </VStack>
-                            </Box>
+                                <Box bg="white" p={5} rounded="xl" shadow="sm">
+                                    <Heading size="sm" mb={3} color="brand.600">
+                                        Payment Details
+                                    </Heading>
+                                    <Grid templateColumns={{ base: "1fr", sm: "140px 1fr" }} gap={2} fontSize="sm">
+                                        <Text fontWeight="600" color="gray.600">Amount:</Text>
+                                        <Text fontWeight="700" color="green.600">
+                                            {selectedSession.isFree
+                                                ? "Free Session 🎁"
+                                                : `₹${selectedSession.payment?.amount || 0}`}
+                                        </Text>
+                                        {!selectedSession.isFree && (
+                                            <>
+                                                <Text fontWeight="600" color="gray.600">Transaction ID:</Text>
+                                                <Text>{selectedSession.payment?.transactionId || "-"}</Text>
+                                            </>
+                                        )}
+                                    </Grid>
+                                    {selectedSession.payment?.paymentScreenshot && (
+                                        <Box mt={3}>
+                                            <ProtectedDocumentImage
+                                                bookingId={selectedSession._id}
+                                                type="payment"
+                                                alt="Payment Screenshot"
+                                            />
+                                        </Box>
+                                    )}
+                                </Box>
+                            </VStack>
                         )}
                     </ModalBody>
                 </ModalContent>
             </Modal>
 
-            {/* ================= SCHEDULE MODAL (MOBILE RESPONSIVE) ================= */}
-            <Modal
-                isOpen={isScheduleOpen}
-                onClose={() => setIsScheduleOpen(false)}
-                isCentered
-                size={{ base: "full", sm: "md", md: "lg" }}
-            >
-                <ModalOverlay />
-                <ModalContent m={{ base: 0, sm: 4 }}>
-                    <ModalHeader fontSize={{ base: "lg", md: "xl" }}>
-                        Schedule Session
-                    </ModalHeader>
-                    <CloseButton
-                        position="absolute"
-                        right={{ base: 2, md: 4 }}
-                        top={{ base: 2, md: 4 }}
-                        onClick={() => setIsScheduleOpen(false)}
-                    />
+            {/* ================= APPROVE / SCHEDULE MODAL ================= */}
+            <Modal isOpen={isScheduleOpen} onClose={() => setIsScheduleOpen(false)} isCentered>
+                <ModalOverlay backdropFilter="blur(4px)" />
+                <ModalContent rounded="2xl" mx={4}>
+                    <ModalHeader>Approve Booking</ModalHeader>
+                    <CloseButton position="absolute" right="12px" top="12px" onClick={() => setIsScheduleOpen(false)} />
 
-                    <ModalBody pb={6}>
+                    <ModalBody pb={4}>
                         <VStack spacing={4} align="stretch">
-                            <Box>
-                                <Text
-                                    mb={2}
-                                    fontWeight="semibold"
-                                    fontSize={{ base: "sm", md: "md" }}
-                                >
-                                    Select Date
-                                </Text>
-                                <Input
-                                    type="date"
-                                    size={{ base: "md", md: "lg" }}
-                                    onChange={(e) =>
-                                        setScheduleData({
-                                            ...scheduleData,
-                                            date: e.target.value,
-                                        })
-                                    }
-                                />
-                            </Box>
-
-                            <Box>
-                                <Text
-                                    mb={2}
-                                    fontWeight="semibold"
-                                    fontSize={{ base: "sm", md: "md" }}
-                                >
-                                    Select Time
-                                </Text>
-                                <Input
-                                    type="time"
-                                    size={{ base: "md", md: "lg" }}
-                                    onChange={(e) =>
-                                        setScheduleData({
-                                            ...scheduleData,
-                                            time: e.target.value,
-                                        })
-                                    }
-                                />
-                            </Box>
-
-                            <Box>
-                                <Text
-                                    mb={2}
-                                    fontWeight="semibold"
-                                    fontSize={{ base: "sm", md: "md" }}
-                                >
-                                    Session Mode
-                                </Text>
+                            <FormControl>
+                                <FormLabel fontSize="sm" fontWeight="600">Session Mode</FormLabel>
                                 <Select
                                     value={scheduleData.type}
-                                    size={{ base: "md", md: "lg" }}
                                     onChange={(e) =>
                                         setScheduleData({
                                             ...scheduleData,
                                             type: e.target.value,
+                                            useCalendly: e.target.value === "Online",
                                         })
                                     }
                                 >
-                                    <option value="Online">Online</option>
-                                    <option value="Offline">Offline</option>
+                                    <option value="Online">Online (Google Meet / Calendly)</option>
+                                    <option value="Offline">Offline (Navsari Office)</option>
                                 </Select>
-                            </Box>
+                            </FormControl>
 
-                            <Box>
-                                <Text
-                                    mb={2}
-                                    fontWeight="semibold"
-                                    fontSize={{ base: "sm", md: "md" }}
-                                >
-                                    Admin Comment (Optional)
-                                </Text>
+                            {scheduleData.type === "Online" && (
+                                <FormControl display="flex" alignItems="center" justifyContent="space-between" bg="teal.50" p={3} rounded="xl">
+                                    <Box pr={3}>
+                                        <FormLabel mb={0} fontSize="sm" fontWeight="600">
+                                            Let user pick slot via Calendly
+                                        </FormLabel>
+                                        <Text fontSize="xs" color="gray.600">
+                                            Client chooses their time on your calendar & gets Google Meet automatically.
+                                        </Text>
+                                    </Box>
+                                    <Switch
+                                        colorScheme="teal"
+                                        isChecked={scheduleData.useCalendly}
+                                        onChange={(e) =>
+                                            setScheduleData({ ...scheduleData, useCalendly: e.target.checked })
+                                        }
+                                    />
+                                </FormControl>
+                            )}
+
+                            {(scheduleData.type === "Offline" || !scheduleData.useCalendly) && (
+                                <>
+                                    <SimpleGrid columns={2} spacing={3}>
+                                        <FormControl isRequired>
+                                            <FormLabel fontSize="sm" fontWeight="600">Date</FormLabel>
+                                            <Input
+                                                type="date"
+                                                value={scheduleData.date}
+                                                onChange={(e) =>
+                                                    setScheduleData({ ...scheduleData, date: e.target.value })
+                                                }
+                                            />
+                                        </FormControl>
+                                        <FormControl isRequired>
+                                            <FormLabel fontSize="sm" fontWeight="600">Time</FormLabel>
+                                            <Input
+                                                type="time"
+                                                value={scheduleData.time}
+                                                onChange={(e) =>
+                                                    setScheduleData({ ...scheduleData, time: e.target.value })
+                                                }
+                                            />
+                                        </FormControl>
+                                    </SimpleGrid>
+
+                                    {scheduleData.type === "Online" && (
+                                        <FormControl>
+                                            <FormLabel fontSize="sm" fontWeight="600">Manual Meeting Link (Optional)</FormLabel>
+                                            <Input
+                                                placeholder="https://meet.google.com/..."
+                                                value={scheduleData.meetingLink}
+                                                onChange={(e) =>
+                                                    setScheduleData({ ...scheduleData, meetingLink: e.target.value })
+                                                }
+                                            />
+                                        </FormControl>
+                                    )}
+                                </>
+                            )}
+
+                            <FormControl>
+                                <FormLabel fontSize="sm" fontWeight="600">Admin Note (Optional)</FormLabel>
                                 <Input
-                                    placeholder="Add any notes or instructions..."
+                                    placeholder="Any instructions for the client..."
                                     value={scheduleData.comment}
-                                    size={{ base: "md", md: "lg" }}
                                     onChange={(e) =>
-                                        setScheduleData({
-                                            ...scheduleData,
-                                            comment: e.target.value,
-                                        })
+                                        setScheduleData({ ...scheduleData, comment: e.target.value })
                                     }
                                 />
-                            </Box>
+                            </FormControl>
                         </VStack>
                     </ModalBody>
 
-                    <ModalFooter
-                        flexDirection={{ base: "column", sm: "row" }}
-                        gap={{ base: 2, sm: 0 }}
-                    >
-                        <Button
-                            mr={{ base: 0, sm: 3 }}
-                            onClick={() => setIsScheduleOpen(false)}
-                            w={{ base: "full", sm: "auto" }}
-                            size={{ base: "md", md: "md" }}
-                        >
+                    <ModalFooter>
+                        <Button mr={3} rounded="full" onClick={() => setIsScheduleOpen(false)}>
                             Cancel
                         </Button>
                         <Button
                             colorScheme="green"
+                            rounded="full"
                             isLoading={updatingId === selectedBookingId}
                             onClick={handleScheduleConfirm}
-                            w={{ base: "full", sm: "auto" }}
-                            size={{ base: "md", md: "md" }}
                         >
                             Confirm & Approve
                         </Button>
@@ -853,53 +1170,34 @@ const AdminDashboard = () => {
             </Modal>
 
             {/* ================= REJECT MODAL ================= */}
-            <Modal
-                isOpen={isRejectOpen}
-                onClose={() => setIsRejectOpen(false)}
-                isCentered
-            >
-                <ModalOverlay />
-                <ModalContent>
+            <Modal isOpen={isRejectOpen} onClose={() => setIsRejectOpen(false)} isCentered>
+                <ModalOverlay backdropFilter="blur(4px)" />
+                <ModalContent rounded="2xl" mx={4}>
                     <ModalHeader>Reject Session</ModalHeader>
-
-                    <CloseButton
-                        position="absolute"
-                        right="12px"
-                        top="12px"
-                        onClick={() => setIsRejectOpen(false)}
-                    />
-
+                    <CloseButton position="absolute" right="12px" top="12px" onClick={() => setIsRejectOpen(false)} />
                     <ModalBody>
                         <VStack align="stretch" spacing={3}>
-                            <Text fontWeight="semibold">
-                                Enter reason for rejection *
-                            </Text>
-
+                            <Text fontSize="sm" fontWeight="600">Reason for rejection *</Text>
                             <Textarea
-                                placeholder="Enter rejection reason..."
+                                rounded="xl"
+                                placeholder="e.g. Payment screenshot unclear or incomplete details..."
                                 value={rejectReason}
                                 onChange={(e) => setRejectReason(e.target.value)}
                             />
                         </VStack>
                     </ModalBody>
-
                     <ModalFooter>
-                        <Button mr={3} onClick={() => setIsRejectOpen(false)}>
+                        <Button mr={3} rounded="full" onClick={() => setIsRejectOpen(false)}>
                             Cancel
                         </Button>
-
                         <Button
                             colorScheme="red"
+                            rounded="full"
                             isLoading={updatingId === rejectBookingId}
                             onClick={async () => {
                                 if (!rejectReason.trim()) {
-                                    toast({
-                                        title: "Reason is required",
-                                        status: "error",
-                                    });
-                                    return;
+                                    return toast({ title: "Reason is required", status: "error" });
                                 }
-
                                 await rejectBooking(rejectBookingId, rejectReason);
                                 setIsRejectOpen(false);
                             }}
@@ -909,8 +1207,160 @@ const AdminDashboard = () => {
                     </ModalFooter>
                 </ModalContent>
             </Modal>
+
+            {/* ================= COMPLETE SESSION MODAL ================= */}
+            <Modal isOpen={isCompleteOpen} onClose={() => setIsCompleteOpen(false)} isCentered>
+                <ModalOverlay backdropFilter="blur(4px)" />
+                <ModalContent rounded="2xl" mx={4}>
+                    <ModalHeader>Mark Session Completed</ModalHeader>
+                    <CloseButton position="absolute" right="12px" top="12px" onClick={() => setIsCompleteOpen(false)} />
+                    <ModalBody>
+                        <VStack align="stretch" spacing={3}>
+                            <Text fontSize="sm" color="gray.600">
+                                Add optional private counsellor notes for future follow-ups:
+                            </Text>
+                            <Textarea
+                                rounded="xl"
+                                rows={4}
+                                placeholder="Session summary / follow-up notes (only visible to Admin)..."
+                                value={sessionNotes}
+                                onChange={(e) => setSessionNotes(e.target.value)}
+                            />
+                        </VStack>
+                    </ModalBody>
+                    <ModalFooter>
+                        <Button mr={3} rounded="full" onClick={() => setIsCompleteOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            colorScheme="purple"
+                            rounded="full"
+                            isLoading={updatingId === completeBookingId}
+                            onClick={handleCompleteConfirm}
+                        >
+                            Mark Completed
+                        </Button>
+                    </ModalFooter>
+                </ModalContent>
+            </Modal>
+
+            {/* ================= PLATFORM SETTINGS MODAL ================= */}
+            <Modal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} isCentered size="md">
+                <ModalOverlay backdropFilter="blur(4px)" />
+                <ModalContent rounded="2xl" mx={4}>
+                    <ModalHeader>Platform Settings</ModalHeader>
+                    <CloseButton position="absolute" right="12px" top="12px" onClick={() => setIsSettingsOpen(false)} />
+                    <ModalBody>
+                        <VStack spacing={4}>
+                            <SimpleGrid columns={2} spacing={4} w="full">
+                                <FormControl>
+                                    <FormLabel fontSize="sm" fontWeight="600">Session Fee (₹)</FormLabel>
+                                    <Input
+                                        type="number"
+                                        value={settingsForm.sessionFee}
+                                        onChange={(e) =>
+                                            setSettingsForm({ ...settingsForm, sessionFee: Number(e.target.value) })
+                                        }
+                                    />
+                                </FormControl>
+                                <FormControl>
+                                    <FormLabel fontSize="sm" fontWeight="600">Free Slots Limit</FormLabel>
+                                    <Input
+                                        type="number"
+                                        value={settingsForm.freeSlotsLimit}
+                                        onChange={(e) =>
+                                            setSettingsForm({ ...settingsForm, freeSlotsLimit: Number(e.target.value) })
+                                        }
+                                    />
+                                </FormControl>
+                            </SimpleGrid>
+
+                            <FormControl display="flex" alignItems="center" justifyContent="space-between">
+                                <FormLabel mb={0} fontSize="sm" fontWeight="600">
+                                    Enable First-Session Free Offer
+                                </FormLabel>
+                                <Switch
+                                    colorScheme="teal"
+                                    isChecked={settingsForm.freeOfferEnabled}
+                                    onChange={(e) =>
+                                        setSettingsForm({ ...settingsForm, freeOfferEnabled: e.target.checked })
+                                    }
+                                />
+                            </FormControl>
+
+                            <FormControl>
+                                <FormLabel fontSize="sm" fontWeight="600">Calendly Event Scheduling URL</FormLabel>
+                                <Input
+                                    placeholder="https://calendly.com/your-handle/counselling"
+                                    value={settingsForm.calendlySchedulingUrl}
+                                    onChange={(e) =>
+                                        setSettingsForm({ ...settingsForm, calendlySchedulingUrl: e.target.value })
+                                    }
+                                />
+                            </FormControl>
+
+                            <FormControl>
+                                <FormLabel fontSize="sm" fontWeight="600">WhatsApp Number (with 91)</FormLabel>
+                                <Input
+                                    placeholder="919898537396"
+                                    value={settingsForm.whatsappNumber}
+                                    onChange={(e) =>
+                                        setSettingsForm({ ...settingsForm, whatsappNumber: e.target.value })
+                                    }
+                                />
+                            </FormControl>
+                        </VStack>
+                    </ModalBody>
+                    <ModalFooter>
+                        <Button mr={3} rounded="full" onClick={() => setIsSettingsOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="primary"
+                            rounded="full"
+                            isLoading={savingSettings}
+                            onClick={handleSaveSettings}
+                        >
+                            Save Settings
+                        </Button>
+                    </ModalFooter>
+                </ModalContent>
+            </Modal>
         </Flex>
     );
 };
+
+const AdminTab = ({ icon, label, badge, badgeColor = "teal" }) => (
+    <Tab
+        px={{ base: 3.5, md: 5 }}
+        py={2.5}
+        rounded="xl"
+        fontSize="sm"
+        fontWeight="600"
+        color="gray.600"
+        flex={{ md: "1" }}
+        _selected={{
+            bg: "brand.600",
+            color: "white",
+            boxShadow: "0 4px 12px rgba(13, 148, 136, 0.25)",
+        }}
+        transition="all 0.2s ease"
+    >
+        <HStack spacing={2} justify="center">
+            <Icon as={icon} boxSize={3.5} />
+            <Text>{label}</Text>
+            {badge !== null && badge !== undefined && (
+                <Badge
+                    colorScheme={badgeColor}
+                    rounded="full"
+                    fontSize="10px"
+                    px={2}
+                >
+                    {badge}
+                </Badge>
+            )}
+        </HStack>
+    </Tab>
+);
 
 export default AdminDashboard;

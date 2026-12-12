@@ -1,7 +1,15 @@
 const express = require("express");
 const router = express.Router();
-const { createBooking, getAllBookings, updateBookingStatus, checkFreeEligibility } = require("../controllers/bookingController");
-const { protect } = require("../middleware/authMiddleware");
+const {
+    createBooking,
+    getAllBookings,
+    updateBookingStatus,
+    checkFreeEligibility,
+    recordCalendlyBooking,
+    handleCalendlyWebhook,
+    getBookingDocument,
+} = require("../controllers/bookingController");
+const { protect, adminOnly } = require("../middleware/authMiddleware");
 const upload = require("../middleware/uploadMiddleware");
 
 router.post(
@@ -15,7 +23,10 @@ router.post(
 );
 
 router.get("/", protect, getAllBookings);
-router.put("/:id/status", protect, updateBookingStatus);
+router.get("/:id/file/:type", protect, getBookingDocument);
+router.put("/:id/status", protect, adminOnly, updateBookingStatus);
 router.get("/check-free", protect, checkFreeEligibility);
+router.post("/:id/calendly-scheduled", protect, recordCalendlyBooking);
+router.post("/webhook/calendly", handleCalendlyWebhook);
 
 module.exports = router;

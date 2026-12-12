@@ -7,6 +7,7 @@ import {
     Textarea,
     Button,
     VStack,
+    HStack,
     FormControl,
     FormLabel,
     SimpleGrid,
@@ -23,6 +24,9 @@ import {
     useDisclosure,
     Image,
     FormHelperText,
+    Alert,
+    AlertIcon,
+    Badge,
 } from "@chakra-ui/react";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
@@ -35,7 +39,7 @@ const MotionBox = motion.create(Box);
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
 const RequiredLabel = ({ children }) => (
-    <FormLabel>
+    <FormLabel fontSize="sm" fontWeight="600">
         {children} <Text as="span" color="red.500">*</Text>
     </FormLabel>
 );
@@ -43,12 +47,22 @@ const RequiredLabel = ({ children }) => (
 const BookSlot = () => {
     const toast = useToast();
     const navigate = useNavigate();
-    const [isFreeEligible, setIsFreeEligible] = useState(false);
+
+    const [eligibility, setEligibility] = useState({
+        isFreeEligible: false,
+        remainingFreeSlots: 0,
+        sessionFee: 2000,
+    });
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     /* ================= SESSION ================= */
     const storedUser = localStorage.getItem("user");
-    const user = storedUser ? JSON.parse(storedUser) : null;
+    let user = null;
+    try {
+        user = storedUser ? JSON.parse(storedUser) : null;
+    } catch {
+        user = null;
+    }
 
     useEffect(() => {
         const token = localStorage.getItem("token");
@@ -56,8 +70,22 @@ const BookSlot = () => {
             localStorage.removeItem("token");
             localStorage.removeItem("user");
             navigate("/login", { replace: true });
+            return;
         }
-    }, [navigate, user]);
+
+        api.get("/bookings/check-free", {
+            headers: { Authorization: `Bearer ${token}` },
+        })
+            .then((res) => {
+                setEligibility(res.data);
+                setFormData((prev) => ({
+                    ...prev,
+                    amount: res.data.sessionFee ?? 2000,
+                }));
+            })
+            .catch(() => {});
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [navigate]);
 
     /* ================= MODALS ================= */
     const {
@@ -87,7 +115,7 @@ const BookSlot = () => {
 
     /* ================= FORM ================= */
     const [formData, setFormData] = useState({
-        fullName: "",
+        fullName: user?.name || "",
         religion: "",
         caste: "",
         identityProofType: "Aadhar",
@@ -107,19 +135,12 @@ const BookSlot = () => {
 
     const [errors, setErrors] = useState({});
 
-    /* Auto-fill name from session */
-    useEffect(() => {
-        if (user?.name) {
-            setFormData((prev) => ({
-                ...prev,
-                fullName: user.name,
-            }));
-        }
-    }, []);
-
     /* ================= HANDLERS ================= */
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
+        if (errors[e.target.name]) {
+            setErrors({ ...errors, [e.target.name]: undefined });
+        }
     };
 
     const handleFileChange = (e) => {
@@ -139,42 +160,29 @@ const BookSlot = () => {
         }
 
         setFormData({ ...formData, [name]: file });
+        if (errors[name]) {
+            setErrors({ ...errors, [name]: undefined });
+        }
     };
 
     const validateBeforePayment = () => {
         const newErrors = {};
 
-        if (!formData.fullName)
-            newErrors.fullName = "Full name is required";
-
-        if (!formData.religion)
-            newErrors.religion = "Religion is required";
-
-        if (!formData.caste)
-            newErrors.caste = "Caste is required";
-
+        if (!formData.fullName) newErrors.fullName = "Full name is required";
+        if (!formData.religion) newErrors.religion = "Religion is required";
+        if (!formData.caste) newErrors.caste = "Caste is required";
         if (!formData.identityProofNumber)
             newErrors.identityProofNumber = "Identity proof number is required";
-
         if (!formData.identityProofImage)
             newErrors.identityProofImage = "Identity proof image is required";
-
-        if (!formData.issueType)
-            newErrors.issueType = "Issue type is required";
-
-        if (!formData.issueSince)
-            newErrors.issueSince = "Issue duration is required";
-
+        if (!formData.issueType) newErrors.issueType = "Issue type is required";
+        if (!formData.issueSince) newErrors.issueSince = "Issue duration is required";
         if (!formData.counsellingMode)
             newErrors.counsellingMode = "Counselling mode is required";
 
-        // Partner validation (only if selected)
-        if (formData.issueType === "Partner Issue") {
-            if (!formData.partnerName)
-                newErrors.partnerName = "Partner name is required";
-
-            if (!formData.partnerAge)
-                newErrors.partnerAge = "Partner age is required";
+        if (formData.issueType === "Partner Issue" || formData.issueType === "Marriage Issue") {
+            if (!formData.partnerName) newErrors.partnerName = "Partner name is required";
+            if (!formData.partnerAge) newErrors.partnerAge = "Partner age is required";
         }
 
         setErrors(newErrors);
@@ -193,7 +201,6 @@ const BookSlot = () => {
     };
 
     const handleSubmit = async (isFree = false) => {
-
         const token = localStorage.getItem("token");
         if (!token) {
             toast({
@@ -206,15 +213,11 @@ const BookSlot = () => {
         }
 
         const newErrors = {};
-
-        // Only validate payment if NOT free
         if (!isFree) {
             if (!formData.transactionId?.trim())
                 newErrors.transactionId = "Transaction ID is required";
-
             if (!formData.paymentDateTime)
                 newErrors.paymentDateTime = "Payment date & time is required";
-
             if (!formData.paymentScreenshot)
                 newErrors.paymentScreenshot = "Payment screenshot is required";
         }
@@ -238,17 +241,14 @@ const BookSlot = () => {
             Object.keys(formData).forEach((key) => {
                 if (formData[key]) {
                     if (key === "paymentDateTime") {
-                        data.append(
-                            key,
-                            new Date(formData[key]).toISOString()
-                        );
+                        data.append(key, new Date(formData[key]).toISOString());
                     } else {
                         data.append(key, formData[key]);
                     }
                 }
             });
 
-            if (formData.issueType === "Partner Issue") {
+            if (formData.issueType === "Partner Issue" || formData.issueType === "Marriage Issue") {
                 data.append(
                     "partnerDetails",
                     JSON.stringify({
@@ -280,7 +280,6 @@ const BookSlot = () => {
             }
 
             openSuccessModal();
-
         } catch (error) {
             toast({
                 title: error.response?.data?.message || "Something went wrong",
@@ -294,204 +293,278 @@ const BookSlot = () => {
     const checkFreeEligibility = async () => {
         try {
             const token = localStorage.getItem("token");
-
             const res = await api.get("/bookings/check-free", {
                 headers: { Authorization: `Bearer ${token}` },
             });
-
-            setIsFreeEligible(res.data.isFreeEligible);
+            setEligibility(res.data);
             return res.data.isFreeEligible;
-        } catch (error) {
+        } catch {
             return false;
         }
     };
 
     return (
-        <Box bg="#f7fafc" minH="100vh">
+        <Box bg="#F6FAF9" minH="100vh">
             <Navbar user={user} />
 
             <MotionBox
-                maxW="5xl"
+                maxW="4xl"
                 mx="auto"
-                py={10}
-                px={6}
-                initial={{ opacity: 0, y: 40 }}
+                py={{ base: 6, md: 10 }}
+                px={{ base: 4, md: 6 }}
+                initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
             >
-                <Box bg="white" p={8} rounded="3xl" shadow="lg">
-                    <Heading size="lg" mb={6}>
-                        Book Counselling Session 🌿
-                    </Heading>
+                <Box
+                    bg="white"
+                    p={{ base: 5, md: 8 }}
+                    rounded="3xl"
+                    shadow="md"
+                    border="1px solid"
+                    borderColor="gray.100"
+                >
+                    <HStack justify="space-between" wrap="wrap" gap={2} mb={4}>
+                        <Box>
+                            <Heading size={{ base: "md", md: "lg" }} color="gray.800">
+                                Book Counselling Session 🌿
+                            </Heading>
+                            <Text fontSize="sm" color="gray.500" mt={1}>
+                                Fill in confidential details to request your session.
+                            </Text>
+                        </Box>
+                        <Badge
+                            colorScheme={eligibility.isFreeEligible ? "green" : "teal"}
+                            px={3.5}
+                            py={1.5}
+                            rounded="full"
+                            fontSize="sm"
+                        >
+                            {eligibility.isFreeEligible
+                                ? "FREE First Session"
+                                : `Session Fee: ₹${eligibility.sessionFee}`}
+                        </Badge>
+                    </HStack>
+
+                    {eligibility.isFreeEligible && (
+                        <Alert status="success" rounded="2xl" mb={6}>
+                            <AlertIcon />
+                            <Text fontSize="sm">
+                                Congratulations! You are eligible for a <strong>FREE first counselling session</strong> ({eligibility.remainingFreeSlots} slots left). No payment required!
+                            </Text>
+                        </Alert>
+                    )}
 
                     <VStack spacing={6} align="stretch">
-                        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
-                            <FormControl isInvalid={errors.fullName}>
-                                <RequiredLabel>Full Name</RequiredLabel>
-                                <Input
-                                    name="fullName"
-                                    value={formData.fullName}
-                                    onChange={handleChange}
-                                />
-                                <FormErrorMessage>
-                                    {errors.fullName}
-                                </FormErrorMessage>
-                            </FormControl>
+                        {/* SECTION 1: PERSONAL */}
+                        <Box>
+                            <Text fontSize="xs" fontWeight="700" color="brand.600" textTransform="uppercase" letterSpacing="wider" mb={3}>
+                                1. Personal Background
+                            </Text>
+                            <SimpleGrid columns={{ base: 1, md: 3 }} spacing={4}>
+                                <FormControl isInvalid={errors.fullName}>
+                                    <RequiredLabel>Full Name</RequiredLabel>
+                                    <Input
+                                        name="fullName"
+                                        value={formData.fullName}
+                                        onChange={handleChange}
+                                    />
+                                    <FormErrorMessage>{errors.fullName}</FormErrorMessage>
+                                </FormControl>
 
-                            <FormControl isInvalid={errors.religion}>
-                                <RequiredLabel>Religion</RequiredLabel>
-                                <Input name="religion" onChange={handleChange} />
-                                <FormErrorMessage>{errors.religion}</FormErrorMessage>
-                            </FormControl>
+                                <FormControl isInvalid={errors.religion}>
+                                    <RequiredLabel>Religion</RequiredLabel>
+                                    <Input
+                                        name="religion"
+                                        placeholder="e.g. Hindu"
+                                        onChange={handleChange}
+                                    />
+                                    <FormErrorMessage>{errors.religion}</FormErrorMessage>
+                                </FormControl>
 
-
-                            <FormControl isInvalid={errors.caste}>
-                                <RequiredLabel>Caste</RequiredLabel>
-                                <Input name="caste" onChange={handleChange} />
-                                <FormErrorMessage>{errors.caste}</FormErrorMessage>
-                            </FormControl>
-
-                        </SimpleGrid>
+                                <FormControl isInvalid={errors.caste}>
+                                    <RequiredLabel>Caste / Community</RequiredLabel>
+                                    <Input
+                                        name="caste"
+                                        placeholder="Enter caste"
+                                        onChange={handleChange}
+                                    />
+                                    <FormErrorMessage>{errors.caste}</FormErrorMessage>
+                                </FormControl>
+                            </SimpleGrid>
+                        </Box>
 
                         <Divider />
-                        <Heading size="sm">Identity Details</Heading>
 
-                        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
-                            <FormControl>
-                                <RequiredLabel>Identity Proof Type</RequiredLabel>
-                                <Select
-                                    name="identityProofType"
-                                    value={formData.identityProofType}
-                                    onChange={handleChange}
-                                >
-                                    <option value="Aadhar">Aadhar</option>
-                                    <option value="PAN">PAN</option>
-                                    <option value="Passport">Passport</option>
-                                    <option value="Voter ID">Voter ID</option>
-                                    <option value="Driving License">Driving License</option>
-                                </Select>
-                            </FormControl>
+                        {/* SECTION 2: IDENTITY */}
+                        <Box>
+                            <Text fontSize="xs" fontWeight="700" color="brand.600" textTransform="uppercase" letterSpacing="wider" mb={3}>
+                                2. Identity Verification
+                            </Text>
+                            <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
+                                <FormControl>
+                                    <RequiredLabel>Identity Proof Type</RequiredLabel>
+                                    <Select
+                                        name="identityProofType"
+                                        value={formData.identityProofType}
+                                        onChange={handleChange}
+                                    >
+                                        <option value="Aadhar">Aadhar</option>
+                                        <option value="PAN">PAN</option>
+                                        <option value="Passport">Passport</option>
+                                        <option value="Voter ID">Voter ID</option>
+                                        <option value="Driving License">Driving License</option>
+                                    </Select>
+                                </FormControl>
 
-                            <FormControl isInvalid={errors.identityProofNumber}>
-                                <RequiredLabel>Identity Proof Number</RequiredLabel>
-                                <Input name="identityProofNumber" onChange={handleChange} />
-                                <FormErrorMessage>{errors.identityProofNumber}</FormErrorMessage>
-                            </FormControl>
+                                <FormControl isInvalid={errors.identityProofNumber}>
+                                    <RequiredLabel>Identity Proof Number</RequiredLabel>
+                                    <Input
+                                        name="identityProofNumber"
+                                        placeholder="Document number"
+                                        onChange={handleChange}
+                                    />
+                                    <FormErrorMessage>{errors.identityProofNumber}</FormErrorMessage>
+                                </FormControl>
+                            </SimpleGrid>
 
-                            <FormControl isInvalid={errors.identityProofImage}>
-                                <RequiredLabel>Upload Identity Proof</RequiredLabel>
+                            <FormControl isInvalid={errors.identityProofImage} mt={4}>
+                                <RequiredLabel>Upload Identity Proof Image</RequiredLabel>
                                 <Input
                                     type="file"
                                     accept="image/*"
                                     name="identityProofImage"
+                                    pt={2}
                                     onChange={handleFileChange}
                                 />
+                                {formData.identityProofImage && (
+                                    <Text fontSize="xs" color="brand.600" mt={1} fontWeight="600">
+                                        Selected: {formData.identityProofImage.name}
+                                    </Text>
+                                )}
                                 <FormHelperText>
-                                    Only image files (JPG, PNG, etc.) are allowed.
+                                    JPG/PNG under 5MB. Kept strictly confidential for verification only.
                                 </FormHelperText>
-
-                                <FormHelperText color="green.500">
-                                    Your data is safe with us and will not be shared.
-                                </FormHelperText>
-
-                                <FormErrorMessage>
-                                    {errors.identityProofImage}
-                                </FormErrorMessage>
+                                <FormErrorMessage>{errors.identityProofImage}</FormErrorMessage>
                             </FormControl>
-                        </SimpleGrid>
+                        </Box>
 
                         <Divider />
-                        <Heading size="sm">Issue Details</Heading>
 
-                        <FormControl isInvalid={errors.issueType}>
-                            <RequiredLabel>Issue Type</RequiredLabel>
-                            <Select name="issueType" onChange={handleChange}>
-                                <option value="">Select</option>
-                                <option value="Partner Issue">Partner Issue</option>
-                                <option value="Family Issue">Family Issue</option>
-                                <option value="Personal Stress">Personal Stress</option>
-                                <option value="Other">Other</option>
-                            </Select>
-                            <FormErrorMessage>{errors.issueType}</FormErrorMessage>
-                        </FormControl>
-
-                        {formData.issueType === "Partner Issue" && (
-                            <SimpleGrid columns={{ base: 1, md: 2 }} spacing={6}>
-                                <FormControl isInvalid={errors.partnerName}>
-                                    <Input
-                                        name="partnerName"
-                                        placeholder="Partner Name"
-                                        onChange={handleChange}
-                                    />
-                                    <FormErrorMessage>{errors.partnerName}</FormErrorMessage>
+                        {/* SECTION 3: ISSUE & MODE */}
+                        <Box>
+                            <Text fontSize="xs" fontWeight="700" color="brand.600" textTransform="uppercase" letterSpacing="wider" mb={3}>
+                                3. Session & Issue Details
+                            </Text>
+                            <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
+                                <FormControl isInvalid={errors.issueType}>
+                                    <RequiredLabel>Issue Type</RequiredLabel>
+                                    <Select name="issueType" onChange={handleChange} value={formData.issueType}>
+                                        <option value="">Select issue category</option>
+                                        <option value="Partner Issue">Partner Issue</option>
+                                        <option value="Marriage Issue">Marriage Issue</option>
+                                        <option value="Family Issue">Family Issue</option>
+                                        <option value="Personal Stress">Personal Stress</option>
+                                        <option value="Other">Other</option>
+                                    </Select>
+                                    <FormErrorMessage>{errors.issueType}</FormErrorMessage>
                                 </FormControl>
 
-                                <FormControl isInvalid={errors.partnerAge}>
-                                    <Input
-                                        type="number"
-                                        name="partnerAge"
-                                        placeholder="Partner Age"
+                                <FormControl isInvalid={errors.counsellingMode}>
+                                    <RequiredLabel>Counselling Mode</RequiredLabel>
+                                    <Select
+                                        name="counsellingMode"
                                         onChange={handleChange}
-                                    />
-                                    <FormErrorMessage>{errors.partnerAge}</FormErrorMessage>
+                                        value={formData.counsellingMode}
+                                    >
+                                        <option value="">Select mode</option>
+                                        <option value="Online">Online (Google Meet)</option>
+                                        <option value="Offline">Offline (Navsari Office)</option>
+                                    </Select>
+                                    <FormErrorMessage>{errors.counsellingMode}</FormErrorMessage>
                                 </FormControl>
-
                             </SimpleGrid>
-                        )}
 
-                        <FormControl isInvalid={errors.issueSince}>
-                            <RequiredLabel>Issue Since</RequiredLabel>
-                            <Input name="issueSince" onChange={handleChange} />
-                            <FormErrorMessage>{errors.issueSince}</FormErrorMessage>
-                        </FormControl>
+                            {(formData.issueType === "Partner Issue" ||
+                                formData.issueType === "Marriage Issue") && (
+                                <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4} mt={4}>
+                                    <FormControl isInvalid={errors.partnerName}>
+                                        <RequiredLabel>Partner Name</RequiredLabel>
+                                        <Input
+                                            name="partnerName"
+                                            placeholder="Partner's full name"
+                                            onChange={handleChange}
+                                        />
+                                        <FormErrorMessage>{errors.partnerName}</FormErrorMessage>
+                                    </FormControl>
 
-                        <FormControl>
-                            <FormLabel>Explain issue in brief</FormLabel>
-                            <Textarea
-                                name="additionalNote"
-                                onChange={handleChange}
-                            />
-                        </FormControl>
+                                    <FormControl isInvalid={errors.partnerAge}>
+                                        <RequiredLabel>Partner Age</RequiredLabel>
+                                        <Input
+                                            type="number"
+                                            name="partnerAge"
+                                            placeholder="Age in years"
+                                            onChange={handleChange}
+                                        />
+                                        <FormErrorMessage>{errors.partnerAge}</FormErrorMessage>
+                                    </FormControl>
+                                </SimpleGrid>
+                            )}
 
-                        <FormControl isInvalid={errors.counsellingMode}>
-                            <RequiredLabel>Counselling Mode</RequiredLabel>
-                            <Select name="counsellingMode" onChange={handleChange}>
-                                <option value="">Select</option>
-                                <option value="Online">Online</option>
-                                <option value="Offline">Offline</option>
-                            </Select>
-                            <FormErrorMessage>{errors.counsellingMode}</FormErrorMessage>
-                        </FormControl>
+                            <FormControl isInvalid={errors.issueSince} mt={4}>
+                                <RequiredLabel>Issue Since</RequiredLabel>
+                                <Input
+                                    name="issueSince"
+                                    placeholder="e.g. 6 months / 2 years"
+                                    onChange={handleChange}
+                                />
+                                <FormErrorMessage>{errors.issueSince}</FormErrorMessage>
+                            </FormControl>
 
-                        <Text fontSize="sm" color="gray.500" mt={2}>
-                            Note: <br />
-                            Counselling sessions are conducted in Hindi or Gujarati only. <br />
-                            Offline session's location will be our address and time will be decided based on Counsellors availability.
-                        </Text>
+                            <FormControl mt={4}>
+                                <FormLabel fontSize="sm" fontWeight="600">
+                                    Explain issue in brief
+                                </FormLabel>
+                                <Textarea
+                                    name="additionalNote"
+                                    rounded="xl"
+                                    rows={4}
+                                    placeholder="Share anything that helps our counsellor prepare..."
+                                    onChange={handleChange}
+                                />
+                            </FormControl>
+                        </Box>
+
+                        <Box bg="teal.50" p={4} rounded="2xl" border="1px solid" borderColor="teal.100">
+                            <Text fontSize="xs" color="teal.900" lineHeight="1.7">
+                                <strong>Please Note:</strong>
+                                <br />• Counselling sessions are conducted in <strong>Hindi or Gujarati</strong> only.
+                                <br />• For <strong>Online</strong> sessions, once approved by Admin, you can pick your preferred slot via Calendly and get an automatic Google Meet link.
+                                <br />• For <strong>Offline</strong> sessions, location is our Navsari office and timing is confirmed upon approval.
+                            </Text>
+                        </Box>
 
                         <Button
-                            mt={6}
+                            mt={2}
                             type="button"
                             size="lg"
-                            colorScheme="teal"
+                            variant="primary"
                             rounded="full"
                             isLoading={isSubmitting}
                             loadingText="Processing..."
                             isDisabled={isSubmitting}
                             onClick={async () => {
                                 if (!validateBeforePayment()) return;
-
                                 const eligible = await checkFreeEligibility();
-
                                 if (eligible) {
-                                    // Direct booking (no payment)
-                                    handleSubmit(eligible);
+                                    handleSubmit(true);
                                 } else {
-                                    setIsFreeEligible(false);
                                     openQRModal();
                                 }
                             }}
                         >
-                            Proceed to Payment
+                            {eligibility.isFreeEligible
+                                ? "Submit Free Booking"
+                                : `Proceed to Pay ₹${eligibility.sessionFee}`}
                         </Button>
                     </VStack>
                 </Box>
@@ -499,23 +572,31 @@ const BookSlot = () => {
 
             {/* QR MODAL */}
             <Modal isOpen={isQRModalOpen} onClose={closeQRModal} isCentered>
-                <ModalOverlay />
-                <ModalContent rounded="2xl">
-                    <ModalHeader textAlign="center">Scan & Pay</ModalHeader>
+                <ModalOverlay backdropFilter="blur(4px)" />
+                <ModalContent rounded="2xl" mx={4}>
+                    <ModalHeader textAlign="center">
+                        Scan & Pay ₹{eligibility.sessionFee}
+                    </ModalHeader>
                     <ModalCloseButton />
                     <ModalBody textAlign="center">
-                        <Text mb={4}>Scan the QR code to pay.</Text>
+                        <Text mb={4} fontSize="sm" color="gray.600">
+                            Scan the UPI QR code below and pay <strong>₹{eligibility.sessionFee}</strong>, then click "I Have Paid".
+                        </Text>
                         <Image
                             src="/qr-code.jpeg"
-                            alt="QR"
+                            alt="UPI QR Code"
                             mx="auto"
-                            boxSize="250px"
+                            boxSize="240px"
+                            rounded="xl"
+                            border="1px solid"
+                            borderColor="gray.200"
                         />
                     </ModalBody>
                     <ModalFooter justifyContent="center">
                         <Button
-                            colorScheme="teal"
+                            variant="primary"
                             rounded="full"
+                            px={8}
                             onClick={() => {
                                 closeQRModal();
                                 openPaymentModal();
@@ -528,64 +609,66 @@ const BookSlot = () => {
             </Modal>
 
             {/* PAYMENT MODAL */}
-            <Modal
-                isOpen={isPaymentModalOpen}
-                onClose={closePaymentModal}
-                isCentered
-            >
-                <ModalOverlay />
-                <ModalContent rounded="2xl">
+            <Modal isOpen={isPaymentModalOpen} onClose={closePaymentModal} isCentered>
+                <ModalOverlay backdropFilter="blur(4px)" />
+                <ModalContent rounded="2xl" mx={4}>
                     <ModalHeader>Enter Payment Details</ModalHeader>
                     <ModalCloseButton />
                     <ModalBody>
                         <VStack spacing={4}>
                             <FormControl isInvalid={errors.transactionId}>
-                                <FormLabel>Transaction ID</FormLabel>
+                                <FormLabel fontSize="sm" fontWeight="600">
+                                    UPI / Transaction ID *
+                                </FormLabel>
                                 <Input
                                     name="transactionId"
-                                    placeholder="Transaction ID"
+                                    placeholder="Enter UTR / Transaction ID"
                                     onChange={handleChange}
                                 />
-                                <FormErrorMessage>
-                                    {errors.transactionId}
-                                </FormErrorMessage>
+                                <FormErrorMessage>{errors.transactionId}</FormErrorMessage>
                             </FormControl>
 
                             <FormControl isInvalid={errors.paymentDateTime}>
-                                <FormLabel>Payment Date & Time</FormLabel>
+                                <FormLabel fontSize="sm" fontWeight="600">
+                                    Payment Date & Time *
+                                </FormLabel>
                                 <Input
                                     type="datetime-local"
                                     name="paymentDateTime"
                                     onChange={handleChange}
                                     value={formData.paymentDateTime}
                                 />
-                                <FormErrorMessage>
-                                    {errors.paymentDateTime}
-                                </FormErrorMessage>
+                                <FormErrorMessage>{errors.paymentDateTime}</FormErrorMessage>
                             </FormControl>
 
                             <FormControl isInvalid={errors.paymentScreenshot}>
-                                <FormLabel>Upload Payment Screenshot</FormLabel>
+                                <FormLabel fontSize="sm" fontWeight="600">
+                                    Upload Payment Screenshot *
+                                </FormLabel>
                                 <Input
                                     type="file"
                                     accept="image/*"
                                     name="paymentScreenshot"
+                                    pt={2}
                                     onChange={handleFileChange}
                                 />
-                                <FormErrorMessage>
-                                    {errors.paymentScreenshot}
-                                </FormErrorMessage>
+                                {formData.paymentScreenshot && (
+                                    <Text fontSize="xs" color="brand.600" mt={1} fontWeight="600">
+                                        Selected: {formData.paymentScreenshot.name}
+                                    </Text>
+                                )}
+                                <FormErrorMessage>{errors.paymentScreenshot}</FormErrorMessage>
                             </FormControl>
                         </VStack>
                     </ModalBody>
                     <ModalFooter>
                         <Button
-                            colorScheme="teal"
+                            variant="primary"
                             w="100%"
                             rounded="full"
-                            onClick={handleSubmit}
+                            onClick={() => handleSubmit(false)}
                             isLoading={isSubmitting}
-                            loadingText="Processing..."
+                            loadingText="Submitting..."
                             isDisabled={isSubmitting}
                         >
                             Submit Booking
@@ -595,28 +678,23 @@ const BookSlot = () => {
             </Modal>
 
             {/* SUCCESS MODAL */}
-            <Modal
-                isOpen={isSuccessModalOpen}
-                onClose={closeSuccessModal}
-                isCentered
-            >
-                <ModalOverlay />
-                <ModalContent rounded="2xl" textAlign="center" p={6}>
-                    <ModalHeader color="green.500">
-                        🎉 Booking Successful
-                    </ModalHeader>
+            <Modal isOpen={isSuccessModalOpen} onClose={closeSuccessModal} isCentered>
+                <ModalOverlay backdropFilter="blur(4px)" />
+                <ModalContent rounded="2xl" textAlign="center" p={6} mx={4}>
+                    <ModalHeader color="green.500">🎉 Booking Submitted!</ModalHeader>
                     <ModalBody>
-                        <Text fontSize="lg" mb={4}>
-                            Your slot has been booked successfully.
+                        <Text fontSize="md" mb={3} fontWeight="500">
+                            Your counselling request has been received.
                         </Text>
                         <Text fontSize="sm" color="gray.500">
-                            Our team will contact you soon.
+                            Once approved by our team, you’ll receive an email and can pick your session slot right from your Dashboard.
                         </Text>
                     </ModalBody>
                     <ModalFooter justifyContent="center">
                         <Button
-                            colorScheme="teal"
+                            variant="primary"
                             rounded="full"
+                            px={8}
                             onClick={() => {
                                 closeSuccessModal();
                                 navigate("/user/dashboard");
@@ -628,7 +706,6 @@ const BookSlot = () => {
                 </ModalContent>
             </Modal>
 
-            {/* Footer */}
             <Footer />
         </Box>
     );
