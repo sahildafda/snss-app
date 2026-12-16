@@ -13,10 +13,12 @@ import {
 } from "@chakra-ui/react";
 import { FaPhone, FaEnvelope, FaMapMarkerAlt, FaWhatsapp } from "react-icons/fa";
 import { Link } from "react-router-dom";
+import { useLanguage } from "../context/LanguageContext";
 
 export default function Footer() {
+    const { t } = useLanguage();
     return (
-        <Box bg="#0F172A" color="gray.300" pt={{ base: 12, md: 16 }} pb={8}>
+        <Box bg="#0F172A" color="gray.300" pt={{ base: 12, md: 16 }} pb={{ base: 20, md: 8 }}>
             <Container maxW="7xl" px={{ base: 5, md: 8 }}>
                 <SimpleGrid columns={{ base: 1, md: 3 }} spacing={10}>
                     {/* About */}
@@ -31,42 +33,41 @@ export default function Footer() {
                             />
                             <Box>
                                 <Heading size="md" color="white" fontFamily="'Playfair Display', serif">
-                                    Sarthi
+                                    {t("brandName")}
                                 </Heading>
                                 <Text fontSize="xs" color="teal.300">
-                                    સંબંધોમાં સમજૂતી, સંવાદ અને સહારો
+                                    {t("gujTagline")}
                                 </Text>
                             </Box>
                         </HStack>
                         <Text fontSize="sm" color="gray.400" lineHeight="1.7">
-                            Supporting relationships with care, empathy, and confidential guidance.
-                            Helping individuals and couples in Hindi & Gujarati build stronger emotional connections.
+                            {t("footerAbout")}
                         </Text>
                     </Stack>
 
                     {/* Quick Links */}
                     <Stack spacing={3}>
                         <Heading size="sm" color="white" mb={1}>
-                            Quick Links
+                            {t("quickLinks")}
                         </Heading>
                         <ChakraLink as={Link} to="/home" fontSize="sm" _hover={{ color: "teal.300" }}>
-                            Home
+                            {t("home")}
                         </ChakraLink>
                         <ChakraLink as={Link} to="/user/dashboard" fontSize="sm" _hover={{ color: "teal.300" }}>
-                            My Dashboard
+                            {t("dashboard")}
                         </ChakraLink>
                         <ChakraLink as={Link} to="/user/book-slot" fontSize="sm" _hover={{ color: "teal.300" }}>
-                            Book Counselling Slot
+                            {t("bookSession")}
                         </ChakraLink>
                         <ChakraLink as={Link} to="/login" fontSize="sm" _hover={{ color: "teal.300" }}>
-                            Client Login
+                            {t("login")}
                         </ChakraLink>
                     </Stack>
 
                     {/* Contact Info */}
                     <Stack spacing={3.5}>
                         <Heading size="sm" color="white" mb={1}>
-                            Contact Us
+                            {t("contactUs")}
                         </Heading>
 
                         <HStack align="start" spacing={3}>
@@ -91,7 +92,7 @@ export default function Footer() {
                                 fontSize="sm"
                                 _hover={{ color: "#25D366" }}
                             >
-                                WhatsApp Counseling Desk
+                                {t("whatsappDesk")}
                             </ChakraLink>
                         </HStack>
 

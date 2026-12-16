@@ -21,7 +21,6 @@ import {
     DrawerCloseButton,
     VStack,
     useDisclosure,
-    Badge,
     Icon,
 } from "@chakra-ui/react";
 import {
@@ -34,11 +33,14 @@ import {
 } from "react-icons/fi";
 import { FaWhatsapp, FaPhoneAlt } from "react-icons/fa";
 import { useNavigate, Link, useLocation } from "react-router-dom";
+import LanguageSwitcher from "./LanguageSwitcher";
+import { useLanguage } from "../context/LanguageContext";
 
 const Navbar = ({ user }) => {
     const navigate = useNavigate();
     const location = useLocation();
     const { isOpen, onOpen, onClose } = useDisclosure();
+    const { t } = useLanguage();
 
     const handleLogout = () => {
         localStorage.clear();
@@ -60,46 +62,43 @@ const Navbar = ({ user }) => {
             zIndex={1000}
             boxShadow="0 4px 24px rgba(15, 23, 42, 0.05)"
         >
-            <Flex maxW="7xl" mx="auto" justify="space-between" align="center">
+            <Flex maxW="7xl" mx="auto" justify="space-between" align="center" gap={2}>
                 {/* Logo */}
                 <HStack
-                    spacing={3}
+                    spacing={2.5}
                     as={Link}
                     to="/home"
                     _hover={{ textDecoration: "none" }}
+                    minW={0}
                 >
                     <Image
                         src="/sarthi-logo-new.jpeg"
                         alt="Sarthi Logo"
-                        boxSize={{ base: "38px", md: "44px" }}
+                        boxSize={{ base: "36px", md: "44px" }}
                         rounded="xl"
                         objectFit="cover"
+                        flexShrink={0}
                     />
-                    <Box>
-                        <HStack spacing={1.5} align="center">
-                            <Text
-                                fontSize={{ base: "xl", md: "22px" }}
-                                fontWeight="bold"
-                                fontFamily="'Playfair Display', serif"
-                                color="brand.700"
-                                lineHeight="1"
-                            >
-                                Sarthi
-                            </Text>
-                            <Badge
-                                display={{ base: "inline-flex", md: "none" }}
-                                colorScheme="teal"
-                                variant="subtle"
-                                fontSize="9px"
-                                px={1.5}
-                                py={0.5}
-                                rounded="full"
-                            >
-                                Portal
-                            </Badge>
-                        </HStack>
-                        <Text fontSize="10px" color="gray.500" fontWeight="500" mt={0.5}>
-                            Client Counselling Space
+                    <Box minW={0}>
+                        <Text
+                            fontSize={{ base: "xl", md: "22px" }}
+                            fontWeight="bold"
+                            fontFamily="'Playfair Display', serif"
+                            color="brand.700"
+                            lineHeight="1.1"
+                            noOfLines={1}
+                        >
+                            {t("brandName")}
+                        </Text>
+                        <Text
+                            fontSize="10px"
+                            color="gray.500"
+                            fontWeight="500"
+                            mt={0.5}
+                            display={{ base: "none", sm: "block" }}
+                            noOfLines={1}
+                        >
+                            {t("clientPortal")}
                         </Text>
                     </Box>
                 </HStack>
@@ -116,7 +115,7 @@ const Navbar = ({ user }) => {
                         bg={isActive("/home") ? "brand.50" : "transparent"}
                         rounded="full"
                     >
-                        Home
+                        {t("home")}
                     </Button>
                     <Button
                         as={Link}
@@ -128,7 +127,7 @@ const Navbar = ({ user }) => {
                         bg={isActive("/user/dashboard") ? "brand.50" : "transparent"}
                         rounded="full"
                     >
-                        Dashboard
+                        {t("dashboard")}
                     </Button>
                     <Button
                         as={Link}
@@ -139,26 +138,28 @@ const Navbar = ({ user }) => {
                         rounded="full"
                         px={5}
                     >
-                        Book Session
+                        {t("bookSession")}
                     </Button>
                 </HStack>
 
                 {/* Right Controls */}
-                <HStack spacing={2}>
-                    {/* Mobile Quick Book Button */}
+                <HStack spacing={2} flexShrink={0}>
+                    <LanguageSwitcher size="xs" />
+
+                    {/* Mobile Quick Book Button (sm+ only to avoid crowding <480px) */}
                     {!isActive("/user/book-slot") && (
                         <Button
-                            display={{ base: "inline-flex", md: "none" }}
+                            display={{ base: "none", sm: "inline-flex", md: "none" }}
                             as={Link}
                             to="/user/book-slot"
                             size="xs"
                             variant="primary"
                             rounded="full"
                             px={3.5}
-                            h="36px"
+                            h="34px"
                             leftIcon={<FiCalendar />}
                         >
-                            Book
+                            {t("bookNow")}
                         </Button>
                     )}
 
@@ -195,14 +196,14 @@ const Navbar = ({ user }) => {
                                 </Box>
                                 <MenuDivider />
                                 <MenuItem icon={<FiGrid />} onClick={() => navigate("/user/dashboard")}>
-                                    My Dashboard
+                                    {t("dashboard")}
                                 </MenuItem>
                                 <MenuItem icon={<FiCalendar />} onClick={() => navigate("/user/book-slot")}>
-                                    Book a Session
+                                    {t("bookSession")}
                                 </MenuItem>
                                 <MenuDivider />
                                 <MenuItem icon={<FiLogOut />} color="red.500" onClick={handleLogout}>
-                                    Logout
+                                    {t("logout")}
                                 </MenuItem>
                             </MenuList>
                         </Menu>
@@ -257,31 +258,28 @@ const Navbar = ({ user }) => {
                     </DrawerHeader>
 
                     <DrawerBody px={4} py={5} bg="#F8FAFC">
-                        <Text fontSize="10px" fontWeight="700" color="gray.400" letterSpacing="wider" px={2} mb={2.5}>
-                            NAVIGATION
-                        </Text>
                         <VStack align="stretch" spacing={2.5}>
                             <DrawerLinkCard
                                 to="/user/dashboard"
                                 icon={FiGrid}
-                                title="My Dashboard"
-                                subtitle="View sessions & Google Meet links"
+                                title={t("dashboard")}
+                                subtitle={t("portalSub")}
                                 active={isActive("/user/dashboard")}
                                 onClick={onClose}
                             />
                             <DrawerLinkCard
                                 to="/user/book-slot"
                                 icon={FiCalendar}
-                                title="Book New Session"
-                                subtitle="Online or Navsari office"
+                                title={t("bookNewSession")}
+                                subtitle={t("trustMeet")}
                                 active={isActive("/user/book-slot")}
                                 onClick={onClose}
                             />
                             <DrawerLinkCard
                                 to="/home"
                                 icon={FiHome}
-                                title="Sarthi Home"
-                                subtitle="Services, FAQs & counsellors"
+                                title={t("home")}
+                                subtitle={t("tagline")}
                                 active={isActive("/home")}
                                 onClick={onClose}
                             />
@@ -300,7 +298,7 @@ const Navbar = ({ user }) => {
                                 handleLogout();
                             }}
                         >
-                            Logout
+                            {t("logout")}
                         </Button>
                     </DrawerBody>
 
@@ -319,7 +317,7 @@ const Navbar = ({ user }) => {
                                 leftIcon={<Icon as={FaWhatsapp} />}
                                 _hover={{ bg: "#1EBE5D" }}
                             >
-                                WhatsApp
+                                {t("whatsapp")}
                             </Button>
                             <Button
                                 as="a"
@@ -331,7 +329,7 @@ const Navbar = ({ user }) => {
                                 rounded="xl"
                                 leftIcon={<Icon as={FaPhoneAlt} />}
                             >
-                                Support
+                                {t("support")}
                             </Button>
                         </HStack>
                     </DrawerFooter>
@@ -371,11 +369,11 @@ const DrawerLinkCard = ({ to, icon, title, subtitle, active, onClick }) => (
             >
                 <Icon as={icon} boxSize={4} />
             </Flex>
-            <Box>
+            <Box minW={0}>
                 <Text fontSize="sm" fontWeight="700" color="gray.800" lineHeight="1.2">
                     {title}
                 </Text>
-                <Text fontSize="11px" color="gray.500">
+                <Text fontSize="11px" color="gray.500" noOfLines={1}>
                     {subtitle}
                 </Text>
             </Box>

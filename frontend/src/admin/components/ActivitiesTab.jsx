@@ -18,6 +18,7 @@ import {
     FaTimesCircle,
     FaFlagCheckered,
 } from "react-icons/fa";
+import { useLanguage } from "../../context/LanguageContext";
 
 const CATEGORY_OPTIONS = [
     { key: "all", label: "All Activity" },
@@ -44,6 +45,7 @@ const getActivityStyle = (category) => {
 };
 
 const ActivitiesTab = ({ activities }) => {
+    const { t } = useLanguage();
     const [categoryFilter, setCategoryFilter] = useState("all");
     const [search, setSearch] = useState("");
 
@@ -63,7 +65,7 @@ const ActivitiesTab = ({ activities }) => {
     return (
         <VStack spacing={5} align="stretch">
             <Box>
-                <Heading size="md">Platform Activity Log</Heading>
+                <Heading size="md">{t("activityLog")}</Heading>
                 <Text fontSize="xs" color="gray.500">
                     Real-time audit trail of user signups, session bookings, approvals, and completions.
                 </Text>

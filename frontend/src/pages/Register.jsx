@@ -25,10 +25,12 @@ import { Link as RouterLink, useNavigate } from "react-router-dom";
 import AuthLayout from "../layouts/AuthLayout";
 import { FaMale, FaFemale } from "react-icons/fa";
 import api from "../services/api";
+import { useLanguage } from "../context/LanguageContext";
 
 const Register = () => {
     const [step, setStep] = useState(1);
     const toast = useToast();
+    const { t } = useLanguage();
     const [loading, setLoading] = useState(false);
     const [isOtpOpen, setIsOtpOpen] = useState(false);
     const [otp, setOtp] = useState("");
@@ -192,8 +194,8 @@ const Register = () => {
 
     return (
         <AuthLayout
-            title="Create Your Account"
-            subtitle="Start your journey toward healthier relationships."
+            title={t("createAccount")}
+            subtitle={t("registerSub")}
         >
             <Box>
 

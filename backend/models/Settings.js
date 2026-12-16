@@ -26,6 +26,10 @@ const settingsSchema = new mongoose.Schema(
             default: "919898537396",
             trim: true,
         },
+        lastAdminDailyDigestDate: {
+            type: String,
+            default: "",
+        },
     },
     { timestamps: true }
 );

@@ -14,7 +14,8 @@ import {
     Button,
     Icon,
 } from "@chakra-ui/react";
-import { FaVideo, FaCalendarAlt, FaEye } from "react-icons/fa";
+import { FaVideo, FaCalendarAlt, FaEye, FaStar } from "react-icons/fa";
+import { useLanguage } from "../context/LanguageContext";
 
 const getStatusColor = (status) => {
     if (status === "Approved") return "green";
@@ -34,8 +35,17 @@ const formatDateTime = (dt) => {
     };
 };
 
-const SessionTable = ({ bookings, onViewDetails, onPickSlot }) => {
+const isSessionEnded = (b) => {
+    if (b.status === "Completed") return true;
+    if (b.status === "Approved" && b.scheduledDateTime) {
+        return new Date(b.scheduledDateTime).getTime() + 30 * 60 * 1000 <= Date.now();
+    }
+    return false;
+};
+
+const SessionTable = ({ bookings, onViewDetails, onPickSlot, onGiveFeedback }) => {
     const isMobile = useBreakpointValue({ base: true, md: false });
+    const { t } = useLanguage();
 
     return (
         <Box
@@ -48,7 +58,7 @@ const SessionTable = ({ bookings, onViewDetails, onPickSlot }) => {
         >
             <HStack justify="space-between" mb={5}>
                 <Text fontSize="lg" fontWeight="700" color="gray.800">
-                    Your Sessions History
+                    {t("sessionsHistory")}
                 </Text>
                 <Badge colorScheme="gray" rounded="full" px={3} py={1}>
                     {bookings.length} Total
@@ -66,6 +76,7 @@ const SessionTable = ({ bookings, onViewDetails, onPickSlot }) => {
                             b.counsellingMode === "Online" &&
                             !b.scheduledDateTime &&
                             !b.calendlyEventUri;
+                        const canFeedback = isSessionEnded(b) && !b.feedback?.submittedAt;
 
                         return (
                             <Box
@@ -105,7 +116,14 @@ const SessionTable = ({ bookings, onViewDetails, onPickSlot }) => {
                                         </Text>
                                     )}
 
-                                    <HStack pt={1} spacing={2}>
+                                    {b.feedback?.rating && (
+                                        <HStack spacing={1} fontSize="xs" color="#D97706" fontWeight="700">
+                                            <Icon as={FaStar} />
+                                            <Text>Rated {b.feedback.rating}/5</Text>
+                                        </HStack>
+                                    )}
+
+                                    <HStack pt={1} spacing={2} wrap="wrap">
                                         {needsSlot && (
                                             <Button
                                                 size="xs"
@@ -114,7 +132,7 @@ const SessionTable = ({ bookings, onViewDetails, onPickSlot }) => {
                                                 rounded="full"
                                                 onClick={() => onPickSlot(b)}
                                             >
-                                                Pick Slot
+                                                {t("pickSlotShort")}
                                             </Button>
                                         )}
                                         {b.status === "Approved" && b.meetingLink && (
@@ -128,7 +146,18 @@ const SessionTable = ({ bookings, onViewDetails, onPickSlot }) => {
                                                 leftIcon={<Icon as={FaVideo} />}
                                                 rounded="full"
                                             >
-                                                Join Meet
+                                                {t("joinGoogleMeet")}
+                                            </Button>
+                                        )}
+                                        {canFeedback && onGiveFeedback && (
+                                            <Button
+                                                size="xs"
+                                                colorScheme="orange"
+                                                leftIcon={<Icon as={FaStar} />}
+                                                rounded="full"
+                                                onClick={() => onGiveFeedback(b)}
+                                            >
+                                                {t("giveFeedbackBtn")}
                                             </Button>
                                         )}
                                         <Button
@@ -138,7 +167,7 @@ const SessionTable = ({ bookings, onViewDetails, onPickSlot }) => {
                                             rounded="full"
                                             onClick={() => onViewDetails(b)}
                                         >
-                                            Details
+                                            {t("details")}
                                         </Button>
                                     </HStack>
                                 </VStack>
@@ -169,6 +198,7 @@ const SessionTable = ({ bookings, onViewDetails, onPickSlot }) => {
                                     b.counsellingMode === "Online" &&
                                     !b.scheduledDateTime &&
                                     !b.calendlyEventUri;
+                                const canFeedback = isSessionEnded(b) && !b.feedback?.submittedAt;
 
                                 return (
                                     <Tr key={b._id} _hover={{ bg: "gray.50" }}>
@@ -214,14 +244,22 @@ const SessionTable = ({ bookings, onViewDetails, onPickSlot }) => {
                                             </Text>
                                         </Td>
                                         <Td>
-                                            <Badge
-                                                colorScheme={getStatusColor(b.status)}
-                                                rounded="full"
-                                                px={3}
-                                                py={0.5}
-                                            >
-                                                {b.status}
-                                            </Badge>
+                                            <VStack align="start" spacing={1}>
+                                                <Badge
+                                                    colorScheme={getStatusColor(b.status)}
+                                                    rounded="full"
+                                                    px={3}
+                                                    py={0.5}
+                                                >
+                                                    {b.status}
+                                                </Badge>
+                                                {b.feedback?.rating && (
+                                                    <HStack spacing={1} fontSize="11px" color="#D97706" fontWeight="700">
+                                                        <Icon as={FaStar} />
+                                                        <Text>{b.feedback.rating}/5</Text>
+                                                    </HStack>
+                                                )}
+                                            </VStack>
                                         </Td>
                                         <Td>
                                             <HStack spacing={2}>
@@ -233,7 +271,7 @@ const SessionTable = ({ bookings, onViewDetails, onPickSlot }) => {
                                                         leftIcon={<Icon as={FaCalendarAlt} />}
                                                         onClick={() => onPickSlot(b)}
                                                     >
-                                                        Pick Slot
+                                                        {t("pickSlotShort")}
                                                     </Button>
                                                 )}
                                                 {b.status === "Approved" && b.meetingLink && (
@@ -247,7 +285,18 @@ const SessionTable = ({ bookings, onViewDetails, onPickSlot }) => {
                                                         rounded="full"
                                                         leftIcon={<Icon as={FaVideo} />}
                                                     >
-                                                        Join Meet
+                                                        {t("joinGoogleMeet")}
+                                                    </Button>
+                                                )}
+                                                {canFeedback && onGiveFeedback && (
+                                                    <Button
+                                                        size="xs"
+                                                        colorScheme="orange"
+                                                        rounded="full"
+                                                        leftIcon={<Icon as={FaStar} />}
+                                                        onClick={() => onGiveFeedback(b)}
+                                                    >
+                                                        {t("giveFeedbackBtn")}
                                                     </Button>
                                                 )}
                                                 <Button
@@ -257,7 +306,7 @@ const SessionTable = ({ bookings, onViewDetails, onPickSlot }) => {
                                                     leftIcon={<Icon as={FaEye} />}
                                                     onClick={() => onViewDetails(b)}
                                                 >
-                                                    Details
+                                                    {t("details")}
                                                 </Button>
                                             </HStack>
                                         </Td>

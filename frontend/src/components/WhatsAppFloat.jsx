@@ -3,11 +3,13 @@ import { FaWhatsapp } from "react-icons/fa";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import api from "../services/api";
+import { useLanguage } from "../context/LanguageContext";
 
 const DEFAULT_WHATSAPP = "919898537396";
 
 const WhatsAppFloat = () => {
     const location = useLocation();
+    const { t } = useLanguage();
     const [whatsappNumber, setWhatsappNumber] = useState(DEFAULT_WHATSAPP);
 
     useEffect(() => {
@@ -73,7 +75,7 @@ const WhatsAppFloat = () => {
                         fontWeight="700"
                         letterSpacing="tight"
                     >
-                        Chat with Us
+                        {t("chatWithUs")}
                     </Text>
                 </Flex>
             </Box>

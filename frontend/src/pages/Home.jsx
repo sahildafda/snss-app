@@ -53,11 +53,14 @@ import {
 } from "react-icons/fa";
 import { FiMenu, FiArrowRight, FiChevronRight, FiLogIn, FiUserPlus } from "react-icons/fi";
 import Footer from "../components/Footer";
+import LanguageSwitcher from "../components/LanguageSwitcher";
+import { useLanguage } from "../context/LanguageContext";
 import api from "../services/api";
 
 export default function Home() {
     const toast = useToast();
     const { isOpen, onOpen, onClose } = useDisclosure();
+    const { t } = useLanguage();
 
     const token = localStorage.getItem("token");
     const storedUser = localStorage.getItem("user");
@@ -138,44 +141,35 @@ export default function Home() {
                 borderBottom="1px solid"
                 borderColor="rgba(13, 148, 136, 0.12)"
             >
-                <Flex maxW="7xl" mx="auto" align="center" justify="space-between">
-                    <HStack spacing={3}>
+                <Flex maxW="7xl" mx="auto" align="center" justify="space-between" gap={2}>
+                    <HStack spacing={2.5} minW={0}>
                         <Image
                             src="/sarthi-logo-new.jpeg"
                             alt="Sarthi Logo"
-                            boxSize={{ base: "38px", md: "44px" }}
+                            boxSize={{ base: "36px", md: "44px" }}
                             rounded="xl"
                             objectFit="cover"
+                            flexShrink={0}
                         />
-                        <Box>
-                            <HStack spacing={1.5} align="center">
-                                <Heading
-                                    fontSize={{ base: "xl", md: "22px" }}
-                                    color="brand.700"
-                                    fontFamily="'Playfair Display', serif"
-                                    lineHeight="1"
-                                >
-                                    Sarthi
-                                </Heading>
-                                <Badge
-                                    display={{ base: "inline-flex", md: "none" }}
-                                    colorScheme="teal"
-                                    variant="subtle"
-                                    fontSize="9px"
-                                    px={1.5}
-                                    py={0.5}
-                                    rounded="full"
-                                >
-                                    Care
-                                </Badge>
-                            </HStack>
+                        <Box minW={0}>
+                            <Heading
+                                fontSize={{ base: "xl", md: "22px" }}
+                                color="brand.700"
+                                fontFamily="'Playfair Display', serif"
+                                lineHeight="1.1"
+                                noOfLines={1}
+                            >
+                                {t("brandName")}
+                            </Heading>
                             <Text
-                                fontSize={{ base: "10px", md: "11px" }}
+                                fontSize="11px"
                                 color="gray.500"
                                 fontWeight="500"
                                 mt={0.5}
+                                display={{ base: "none", sm: "block" }}
+                                noOfLines={1}
                             >
-                                Sambandho na Sangharsh no Sarthi
+                                {t("tagline")}
                             </Text>
                         </Box>
                     </HStack>
@@ -183,20 +177,22 @@ export default function Home() {
                     {/* Desktop Navigation */}
                     <HStack spacing={7} display={{ base: "none", md: "flex" }}>
                         <Text as="a" href="#services" fontSize="sm" fontWeight="600" color="gray.600" _hover={{ color: "brand.600" }}>
-                            Services
+                            {t("services")}
                         </Text>
                         <Text as="a" href="#how-it-works" fontSize="sm" fontWeight="600" color="gray.600" _hover={{ color: "brand.600" }}>
-                            How It Works
+                            {t("howItWorks")}
                         </Text>
                         <Text as="a" href="#founders" fontSize="sm" fontWeight="600" color="gray.600" _hover={{ color: "brand.600" }}>
-                            Counsellors
+                            {t("counsellors")}
                         </Text>
                         <Text as="a" href="#faq" fontSize="sm" fontWeight="600" color="gray.600" _hover={{ color: "brand.600" }}>
-                            FAQ
+                            {t("faq")}
                         </Text>
                     </HStack>
 
                     <HStack spacing={2.5}>
+                        <LanguageSwitcher size="xs" />
+
                         {/* Desktop Auth CTAs */}
                         <HStack spacing={3} display={{ base: "none", md: "flex" }}>
                             {isLoggedIn ? (
@@ -208,7 +204,7 @@ export default function Home() {
                                     px={6}
                                     size="sm"
                                 >
-                                    Go to Dashboard
+                                    {t("goToDashboard")}
                                 </Button>
                             ) : (
                                 <>
@@ -221,7 +217,7 @@ export default function Home() {
                                         size="sm"
                                         px={5}
                                     >
-                                        Login
+                                        {t("login")}
                                     </Button>
                                     <Button
                                         as={Link}
@@ -231,25 +227,26 @@ export default function Home() {
                                         size="sm"
                                         px={5}
                                     >
-                                        Register
+                                        {t("register")}
                                     </Button>
                                 </>
                             )}
                         </HStack>
 
-                        {/* Mobile Quick CTA Pill */}
+                        {/* Mobile Quick CTA Pill (hidden on extra-small screens to keep header spacious) */}
                         <Button
-                            display={{ base: "inline-flex", md: "none" }}
+                            display={{ base: "none", sm: "inline-flex", md: "none" }}
                             as={Link}
                             to={isLoggedIn ? dashboardPath : "/register"}
                             size="xs"
                             variant="primary"
                             rounded="full"
                             px={3.5}
-                            h="36px"
+                            h="34px"
                             fontSize="xs"
+                            flexShrink={0}
                         >
-                            {isLoggedIn ? "Dashboard" : "Book Now"}
+                            {isLoggedIn ? t("dashboard") : t("bookNow")}
                         </Button>
 
                         {/* Premium Mobile Menu Button */}
@@ -258,13 +255,14 @@ export default function Home() {
                             icon={<FiMenu size={19} />}
                             aria-label="Open menu"
                             onClick={onOpen}
-                            w="38px"
-                            h="38px"
+                            w="36px"
+                            h="36px"
                             rounded="xl"
                             bg="brand.50"
                             color="brand.700"
                             border="1px solid"
                             borderColor="teal.200"
+                            flexShrink={0}
                             _hover={{ bg: "teal.100" }}
                             _active={{ transform: "scale(0.95)" }}
                         />
@@ -298,10 +296,10 @@ export default function Home() {
                                     fontFamily="'Playfair Display', serif"
                                     lineHeight="1.1"
                                 >
-                                    Sarthi
+                                    {t("brandName")}
                                 </Text>
                                 <Text fontSize="11px" color="teal.100" fontWeight="400" mt={0.5}>
-                                    સંબંધોમાં સમજૂતી, સંવાદ અને સહારો
+                                    {t("gujTagline")}
                                 </Text>
                             </Box>
                         </HStack>
@@ -330,36 +328,36 @@ export default function Home() {
                             <MobileNavItem
                                 href="#services"
                                 icon={FaHeart}
-                                title="Our Services"
-                                subtitle="Partner, marriage & family"
+                                title={t("services")}
+                                subtitle={t("servicesHeading")}
                                 onClick={onClose}
                             />
                             <MobileNavItem
                                 href="#how-it-works"
                                 icon={FaCalendarCheck}
-                                title="How It Works"
-                                subtitle="Simple 3-step booking"
+                                title={t("howItWorks")}
+                                subtitle={t("howItWorksHeading")}
                                 onClick={onClose}
                             />
                             <MobileNavItem
                                 href="#founders"
                                 icon={FaUsers}
-                                title="Counsellors"
-                                subtitle="Meet our founders"
+                                title={t("counsellors")}
+                                subtitle={t("foundersHeading")}
                                 onClick={onClose}
                             />
                             <MobileNavItem
                                 href="#faq"
                                 icon={FaQuestionCircle}
-                                title="FAQs"
-                                subtitle="Confidentiality & modes"
+                                title={t("faqs")}
+                                subtitle={t("trustPrivate")}
                                 onClick={onClose}
                             />
                             <MobileNavItem
                                 href="#contact"
                                 icon={FaPhoneAlt}
-                                title="Request Callback"
-                                subtitle="Ask a quick question"
+                                title={t("heroCtaCallback")}
+                                subtitle={t("callbackSub")}
                                 onClick={onClose}
                             />
                         </VStack>
@@ -377,7 +375,7 @@ export default function Home() {
                                     rightIcon={<FiArrowRight />}
                                     onClick={onClose}
                                 >
-                                    Go to Dashboard
+                                    {t("goToDashboard")}
                                 </Button>
                             ) : (
                                 <>
@@ -390,7 +388,7 @@ export default function Home() {
                                         leftIcon={<FiUserPlus />}
                                         onClick={onClose}
                                     >
-                                        Create Free Account
+                                        {t("createFreeAccount")}
                                     </Button>
                                     <Button
                                         as={Link}
@@ -403,7 +401,7 @@ export default function Home() {
                                         leftIcon={<FiLogIn />}
                                         onClick={onClose}
                                     >
-                                        Client Login
+                                        {t("login")}
                                     </Button>
                                 </>
                             )}
@@ -425,7 +423,7 @@ export default function Home() {
                                 leftIcon={<Icon as={FaWhatsapp} />}
                                 _hover={{ bg: "#1EBE5D" }}
                             >
-                                WhatsApp
+                                {t("whatsapp")}
                             </Button>
                             <Button
                                 as="a"
@@ -437,7 +435,7 @@ export default function Home() {
                                 rounded="xl"
                                 leftIcon={<Icon as={FaPhoneAlt} />}
                             >
-                                Call Desk
+                                {t("callDesk")}
                             </Button>
                         </HStack>
                     </DrawerFooter>
@@ -463,7 +461,7 @@ export default function Home() {
                                     fontSize="xs"
                                     textTransform="none"
                                 >
-                                    100% Confidential & Judgement-Free
+                                    {t("heroBadge")}
                                 </Badge>
                                 {settings.freeOfferEnabled && settings.remainingFreeSlots > 0 && (
                                     <Badge
@@ -474,7 +472,7 @@ export default function Home() {
                                         fontSize="xs"
                                         textTransform="none"
                                     >
-                                        🎁 {settings.remainingFreeSlots} Free Intro Sessions Left
+                                        🎁 {settings.remainingFreeSlots} {t("freeSessionsBadgeSuffix")}
                                     </Badge>
                                 )}
                             </HStack>
@@ -485,16 +483,14 @@ export default function Home() {
                                 fontWeight="700"
                                 color="gray.900"
                             >
-                                Strengthening Relationships with{" "}
+                                {t("heroTitle1")}{" "}
                                 <Text as="span" color="brand.600" fontFamily="'Playfair Display', serif">
-                                    Care & Clarity
+                                    {t("heroTitle2")}
                                 </Text>
                             </Heading>
 
                             <Text fontSize={{ base: "md", md: "lg" }} color="gray.600" lineHeight="1.7">
-                                Sarthi (સંબંધોના સંઘર્ષનો સારથી) provides compassionate, structured relationship
-                                counselling in <strong>Hindi & Gujarati</strong> — online via Google Meet or
-                                in-person at Navsari.
+                                {t("heroDesc")}
                             </Text>
 
                             <Stack direction={{ base: "column", sm: "row" }} spacing={4} w={{ base: "full", sm: "auto" }}>
@@ -507,7 +503,7 @@ export default function Home() {
                                     px={8}
                                     rightIcon={<FiArrowRight />}
                                 >
-                                    {isLoggedIn ? "Book a Session" : "Book Your Session"}
+                                    {t("heroCtaBook")}
                                 </Button>
 
                                 <Button
@@ -520,22 +516,22 @@ export default function Home() {
                                     borderRadius="full"
                                     px={7}
                                 >
-                                    Request Callback
+                                    {t("heroCtaCallback")}
                                 </Button>
                             </Stack>
 
                             <SimpleGrid columns={{ base: 2, sm: 3 }} spacing={4} pt={2} w="full">
                                 <HStack spacing={2}>
                                     <Icon as={FaShieldAlt} color="brand.600" />
-                                    <Text fontSize="xs" fontWeight="600" color="gray.700">Private & Safe</Text>
+                                    <Text fontSize="xs" fontWeight="600" color="gray.700">{t("trustPrivate")}</Text>
                                 </HStack>
                                 <HStack spacing={2}>
                                     <Icon as={FaVideo} color="brand.600" />
-                                    <Text fontSize="xs" fontWeight="600" color="gray.700">Google Meet & Offline</Text>
+                                    <Text fontSize="xs" fontWeight="600" color="gray.700">{t("trustMeet")}</Text>
                                 </HStack>
                                 <HStack spacing={2}>
                                     <Icon as={FaCheckCircle} color="brand.600" />
-                                    <Text fontSize="xs" fontWeight="600" color="gray.700">Hindi & Gujarati</Text>
+                                    <Text fontSize="xs" fontWeight="600" color="gray.700">{t("trustLang")}</Text>
                                 </HStack>
                             </SimpleGrid>
                         </VStack>
@@ -568,33 +564,33 @@ export default function Home() {
             <Box id="services" bg="white" py={{ base: 14, md: 20 }}>
                 <Container maxW="7xl" px={{ base: 5, md: 8 }}>
                     <VStack spacing={3} textAlign="center" mb={12}>
-                        <Badge colorScheme="teal" rounded="full" px={3} py={1}>OUR EXPERTISE</Badge>
-                        <Heading size={{ base: "lg", md: "xl" }}>How Sarthi Can Help You</Heading>
+                        <Badge colorScheme="teal" rounded="full" px={3} py={1}>{t("ourExpertise")}</Badge>
+                        <Heading size={{ base: "lg", md: "xl" }}>{t("servicesHeading")}</Heading>
                         <Text maxW="2xl" color="gray.600" fontSize={{ base: "sm", md: "md" }}>
-                            Structured emotional support combined with practical guidance for couples, families, and individuals.
+                            {t("servicesSub")}
                         </Text>
                     </VStack>
 
                     <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} spacing={6}>
                         <ServiceCard
                             icon={FaHeart}
-                            title="Partner & Relationship"
-                            text="Rebuild trust, improve daily communication, and resolve recurring misunderstandings."
+                            title={t("svcPartnerTitle")}
+                            text={t("svcPartnerDesc")}
                         />
                         <ServiceCard
                             icon={FaRing}
-                            title="Marriage Counselling"
-                            text="Navigate marital conflict, expectations, and emotional distance with balanced mediation."
+                            title={t("svcMarriageTitle")}
+                            text={t("svcMarriageDesc")}
                         />
                         <ServiceCard
                             icon={FaUsers}
-                            title="Family Harmony"
-                            text="Constructive dialogue for multi-generational, parent-child, and in-law conflicts."
+                            title={t("svcFamilyTitle")}
+                            text={t("svcFamilyDesc")}
                         />
                         <ServiceCard
                             icon={FaBrain}
-                            title="Personal Stress"
-                            text="Overcome anxiety, emotional burnout, and relationship confusion in a safe space."
+                            title={t("svcStressTitle")}
+                            text={t("svcStressDesc")}
                         />
                     </SimpleGrid>
                 </Container>
@@ -604,12 +600,12 @@ export default function Home() {
             <Box id="how-it-works" bg="#F6FAF9" py={{ base: 14, md: 20 }}>
                 <Container maxW="6xl" px={{ base: 5, md: 8 }}>
                     <VStack spacing={3} textAlign="center" mb={12}>
-                        <Badge colorScheme="teal" rounded="full" px={3} py={1}>SIMPLE 3-STEP PROCESS</Badge>
-                        <Heading size={{ base: "lg", md: "xl" }}>How Booking Works</Heading>
+                        <Badge colorScheme="teal" rounded="full" px={3} py={1}>{t("simpleProcess")}</Badge>
+                        <Heading size={{ base: "lg", md: "xl" }}>{t("howItWorksHeading")}</Heading>
                         <Text color="gray.600" maxW="xl" fontSize={{ base: "sm", md: "md" }}>
-                            Session Fee: <strong>₹{settings.sessionFee}</strong>
+                            {t("sessionFeeLabel")} <strong>₹{settings.sessionFee}</strong>
                             {settings.freeOfferEnabled && settings.remainingFreeSlots > 0
-                                ? ` (First-time offer: ${settings.remainingFreeSlots} free sessions remaining!)`
+                                ? ` (${settings.remainingFreeSlots} ${t("freeSessionsBadgeSuffix")})`
                                 : ""}
                         </Text>
                     </VStack>
@@ -618,20 +614,20 @@ export default function Home() {
                         <StepCard
                             step="01"
                             icon={FaUserCheck}
-                            title="Submit Booking Request"
-                            text="Create your account, share brief context about your concern, and choose Online or Offline mode."
+                            title={t("step1Title")}
+                            text={t("step1Desc")}
                         />
                         <StepCard
                             step="02"
                             icon={FaHandshake}
-                            title="Quick Verification"
-                            text="Our team reviews your request and approves it promptly with an email confirmation."
+                            title={t("step2Title")}
+                            text={t("step2Desc")}
                         />
                         <StepCard
                             step="03"
                             icon={FaCalendarCheck}
-                            title="Pick Your Slot & Connect"
-                            text="Select your preferred time right from your dashboard via Calendly and get your Google Meet link instantly."
+                            title={t("step3Title")}
+                            text={t("step3Desc")}
                         />
                     </SimpleGrid>
                 </Container>
@@ -641,8 +637,8 @@ export default function Home() {
             <Box id="founders" bg="white" py={{ base: 14, md: 20 }}>
                 <Container maxW="6xl" px={{ base: 5, md: 8 }}>
                     <VStack spacing={3} textAlign="center" mb={12}>
-                        <Badge colorScheme="teal" rounded="full" px={3} py={1}>LEADERSHIP</Badge>
-                        <Heading size={{ base: "lg", md: "xl" }}>Meet the People Behind Sarthi</Heading>
+                        <Badge colorScheme="teal" rounded="full" px={3} py={1}>{t("leadership")}</Badge>
+                        <Heading size={{ base: "lg", md: "xl" }}>{t("foundersHeading")}</Heading>
                     </VStack>
 
                     <VStack spacing={10}>
@@ -665,15 +661,15 @@ export default function Home() {
                                     />
                                 </Flex>
                                 <Box gridColumn={{ md: "span 2" }}>
-                                    <Badge colorScheme="teal" mb={2}>Founder & Relationship Counsellor</Badge>
+                                    <Badge colorScheme="teal" mb={2}>{t("founderRole")}</Badge>
                                     <Heading size="lg" color="brand.700" mb={3}>
-                                        Adv. Pareshkumar Vatvecha
+                                        {t("founderName")}
                                     </Heading>
                                     <Text color="gray.700" mb={3} lineHeight="1.7" fontSize={{ base: "sm", md: "md" }}>
-                                        With a deep understanding of human emotions and years of dedicated experience in relationship counselling, Adv. Pareshkumar Vatvecha blends legal insight, psychological understanding, and compassionate listening—creating a rare balance of structure and empathy.
+                                        {t("founderBio1")}
                                     </Text>
                                     <Text color="gray.600" fontSize={{ base: "sm", md: "md" }} lineHeight="1.7">
-                                        His mission through Sarthi is to provide a confidential, respectful, and solution-oriented space where individuals feel heard, understood, and empowered to rebuild trust and harmony.
+                                        {t("founderBio2")}
                                     </Text>
                                 </Box>
                             </SimpleGrid>
@@ -698,15 +694,15 @@ export default function Home() {
                                     />
                                 </Flex>
                                 <Box gridColumn={{ md: "span 2" }}>
-                                    <Badge colorScheme="purple" mb={2}>Owner</Badge>
+                                    <Badge colorScheme="purple" mb={2}>{t("ownerRole")}</Badge>
                                     <Heading size="lg" color="brand.700" mb={3}>
-                                        Vaishali Vatvecha
+                                        {t("ownerName")}
                                     </Heading>
                                     <Text color="gray.700" mb={3} lineHeight="1.7" fontSize={{ base: "sm", md: "md" }}>
-                                        Vaishali Vatvecha brings warmth, vision, and nurturing leadership to Sarthi. With a natural ability to connect with people emotionally, she ensures every individual feels welcomed, valued, and supported throughout their journey.
+                                        {t("ownerBio1")}
                                     </Text>
                                     <Text color="gray.600" fontSize={{ base: "sm", md: "md" }} lineHeight="1.7">
-                                        She strongly believes guidance must be delivered with empathy—ensuring Sarthi remains a place of comfort, trust, and emotional strength.
+                                        {t("ownerBio2")}
                                     </Text>
                                 </Box>
                             </SimpleGrid>
@@ -721,54 +717,54 @@ export default function Home() {
                     <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={12} alignItems="start">
                         {/* FAQs */}
                         <Box>
-                            <Badge colorScheme="teal" rounded="full" px={3} py={1} mb={3}>FAQ</Badge>
-                            <Heading size="lg" mb={6}>Frequently Asked Questions</Heading>
+                            <Badge colorScheme="teal" rounded="full" px={3} py={1} mb={3}>{t("faq")}</Badge>
+                            <Heading size="lg" mb={6}>{t("faqHeading")}</Heading>
                             <Accordion allowToggle bg="white" rounded="2xl" shadow="sm" border="1px solid" borderColor="gray.100">
                                 <AccordionItem borderTop="none">
                                     <AccordionButton py={4} px={5}>
                                         <Box flex="1" textAlign="left" fontWeight="600">
-                                            Is my personal information and identity kept confidential?
+                                            {t("faqQ1")}
                                         </Box>
                                         <AccordionIcon />
                                     </AccordionButton>
                                     <AccordionPanel pb={4} px={5} color="gray.600" fontSize="sm">
-                                        Yes, 100%. All session discussions and identity verification details are strictly confidential and never shared with third parties.
+                                        {t("faqA1")}
                                     </AccordionPanel>
                                 </AccordionItem>
 
                                 <AccordionItem>
                                     <AccordionButton py={4} px={5}>
                                         <Box flex="1" textAlign="left" fontWeight="600">
-                                            Which languages are sessions conducted in?
+                                            {t("faqQ2")}
                                         </Box>
                                         <AccordionIcon />
                                     </AccordionButton>
                                     <AccordionPanel pb={4} px={5} color="gray.600" fontSize="sm">
-                                        Counselling sessions are conducted in Hindi and Gujarati so you can express your feelings comfortably.
+                                        {t("faqA2")}
                                     </AccordionPanel>
                                 </AccordionItem>
 
                                 <AccordionItem>
                                     <AccordionButton py={4} px={5}>
                                         <Box flex="1" textAlign="left" fontWeight="600">
-                                            How do Online sessions work?
+                                            {t("faqQ3")}
                                         </Box>
                                         <AccordionIcon />
                                     </AccordionButton>
                                     <AccordionPanel pb={4} px={5} color="gray.600" fontSize="sm">
-                                        Once your booking is approved, you can pick your convenient time slot right from your Dashboard and receive an automatic Google Meet link via email.
+                                        {t("faqA3")}
                                     </AccordionPanel>
                                 </AccordionItem>
 
                                 <AccordionItem borderBottom="none">
                                     <AccordionButton py={4} px={5}>
                                         <Box flex="1" textAlign="left" fontWeight="600">
-                                            Where do Offline sessions take place?
+                                            {t("faqQ4")}
                                         </Box>
                                         <AccordionIcon />
                                     </AccordionButton>
                                     <AccordionPanel pb={4} px={5} color="gray.600" fontSize="sm">
-                                        In-person sessions are held at our Navsari office (32, Sundarvan Shopping Centre, Mafatlaal Mill Road, near Railway Station).
+                                        {t("faqA4")}
                                     </AccordionPanel>
                                 </AccordionItem>
                             </Accordion>
@@ -784,17 +780,17 @@ export default function Home() {
                             border="1px solid"
                             borderColor="gray.100"
                         >
-                            <Badge colorScheme="teal" rounded="full" px={3} py={1} mb={3}>HAVE A QUESTION?</Badge>
-                            <Heading size="lg" mb={2}>Request a Callback</Heading>
+                            <Badge colorScheme="teal" rounded="full" px={3} py={1} mb={3}>{t("haveQuestion")}</Badge>
+                            <Heading size="lg" mb={2}>{t("callbackHeading")}</Heading>
                             <Text color="gray.600" fontSize="sm" mb={6}>
-                                Not sure where to start? Leave your details and our team will reach out.
+                                {t("callbackSub")}
                             </Text>
 
                             <VStack as="form" onSubmit={handleInquirySubmit} spacing={4} align="stretch">
                                 <FormControl isRequired>
-                                    <FormLabel fontSize="sm">Full Name</FormLabel>
+                                    <FormLabel fontSize="sm">{t("fullName")}</FormLabel>
                                     <Input
-                                        placeholder="Enter your name"
+                                        placeholder={t("fullName")}
                                         value={inquiry.name}
                                         onChange={(e) => setInquiry({ ...inquiry, name: e.target.value })}
                                     />
@@ -802,7 +798,7 @@ export default function Home() {
 
                                 <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={4}>
                                     <FormControl isRequired>
-                                        <FormLabel fontSize="sm">Phone / WhatsApp</FormLabel>
+                                        <FormLabel fontSize="sm">{t("phoneWhatsapp")}</FormLabel>
                                         <Input
                                             placeholder="10-digit number"
                                             value={inquiry.phone}
@@ -811,7 +807,7 @@ export default function Home() {
                                     </FormControl>
 
                                     <FormControl>
-                                        <FormLabel fontSize="sm">Email (Optional)</FormLabel>
+                                        <FormLabel fontSize="sm">{t("emailOptional")}</FormLabel>
                                         <Input
                                             type="email"
                                             placeholder="you@example.com"
@@ -822,11 +818,11 @@ export default function Home() {
                                 </SimpleGrid>
 
                                 <FormControl isRequired>
-                                    <FormLabel fontSize="sm">How can we help?</FormLabel>
+                                    <FormLabel fontSize="sm">{t("howCanWeHelp")}</FormLabel>
                                     <Textarea
                                         rows={3}
                                         rounded="xl"
-                                        placeholder="Briefly describe your question..."
+                                        placeholder={t("howCanWeHelp")}
                                         value={inquiry.message}
                                         onChange={(e) => setInquiry({ ...inquiry, message: e.target.value })}
                                     />
@@ -839,7 +835,7 @@ export default function Home() {
                                     rounded="full"
                                     isLoading={sendingInquiry}
                                 >
-                                    Send Inquiry
+                                    {t("sendInquiry")}
                                 </Button>
                             </VStack>
                         </Box>
@@ -858,10 +854,10 @@ export default function Home() {
                 <Container maxW="3xl">
                     <VStack spacing={5}>
                         <Heading size={{ base: "lg", md: "xl" }}>
-                            Ready to Take the First Step?
+                            {t("ctaHeading")}
                         </Heading>
                         <Text fontSize={{ base: "md", md: "lg" }} opacity="0.9">
-                            Every meaningful relationship deserves a chance to heal and grow.
+                            {t("ctaSub")}
                         </Text>
                         <Button
                             as={Link}
@@ -873,7 +869,7 @@ export default function Home() {
                             px={8}
                             _hover={{ bg: "teal.50", transform: "translateY(-1px)" }}
                         >
-                            {isLoggedIn ? "Book Your Session" : "Create Free Account"}
+                            {isLoggedIn ? t("heroCtaBook") : t("createFreeAccount")}
                         </Button>
                     </VStack>
                 </Container>

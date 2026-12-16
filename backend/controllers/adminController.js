@@ -49,11 +49,18 @@ exports.getAdminOverview = async (req, res) => {
 
         let totalRevenue = 0;
         let revenueThisMonth = 0;
+        let ratingSum = 0;
+        let feedbackCount = 0;
         const issueMap = {};
 
         bookings.forEach((b) => {
             const issue = b.issueType || "Other";
             issueMap[issue] = (issueMap[issue] || 0) + 1;
+
+            if (b.feedback?.rating) {
+                ratingSum += Number(b.feedback.rating);
+                feedbackCount += 1;
+            }
 
             if (b.status !== "Rejected" && !b.isFree && b.payment?.amount) {
                 const amt = Number(b.payment.amount) || 0;
@@ -174,6 +181,9 @@ exports.getAdminOverview = async (req, res) => {
                 offlineCount,
                 totalRevenue,
                 revenueThisMonth,
+                feedbackCount,
+                averageRating:
+                    feedbackCount > 0 ? Number((ratingSum / feedbackCount).toFixed(1)) : 0,
                 approvalRate:
                     totalBookings > 0
                         ? Math.round(((approvedCount + completedCount) / totalBookings) * 100)

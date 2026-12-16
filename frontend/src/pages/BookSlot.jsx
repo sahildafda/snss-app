@@ -34,6 +34,7 @@ import Navbar from "../components/Navbar";
 import api from "../services/api";
 import { useNavigate } from "react-router-dom";
 import Footer from "../components/Footer";
+import { useLanguage } from "../context/LanguageContext";
 
 const MotionBox = motion.create(Box);
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -47,6 +48,7 @@ const RequiredLabel = ({ children }) => (
 const BookSlot = () => {
     const toast = useToast();
     const navigate = useNavigate();
+    const { t } = useLanguage();
 
     const [eligibility, setEligibility] = useState({
         isFreeEligible: false,
@@ -326,10 +328,10 @@ const BookSlot = () => {
                     <HStack justify="space-between" wrap="wrap" gap={2} mb={4}>
                         <Box>
                             <Heading size={{ base: "md", md: "lg" }} color="gray.800">
-                                Book Counselling Session 🌿
+                                {t("bookCounsellingTitle")}
                             </Heading>
                             <Text fontSize="sm" color="gray.500" mt={1}>
-                                Fill in confidential details to request your session.
+                                {t("bookCounsellingSub")}
                             </Text>
                         </Box>
                         <Badge
@@ -358,7 +360,7 @@ const BookSlot = () => {
                         {/* SECTION 1: PERSONAL */}
                         <Box>
                             <Text fontSize="xs" fontWeight="700" color="brand.600" textTransform="uppercase" letterSpacing="wider" mb={3}>
-                                1. Personal Background
+                                {t("personalBg")}
                             </Text>
                             <SimpleGrid columns={{ base: 1, md: 3 }} spacing={4}>
                                 <FormControl isInvalid={errors.fullName}>
@@ -398,7 +400,7 @@ const BookSlot = () => {
                         {/* SECTION 2: IDENTITY */}
                         <Box>
                             <Text fontSize="xs" fontWeight="700" color="brand.600" textTransform="uppercase" letterSpacing="wider" mb={3}>
-                                2. Identity Verification
+                                {t("identityVerif")}
                             </Text>
                             <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
                                 <FormControl>
@@ -453,7 +455,7 @@ const BookSlot = () => {
                         {/* SECTION 3: ISSUE & MODE */}
                         <Box>
                             <Text fontSize="xs" fontWeight="700" color="brand.600" textTransform="uppercase" letterSpacing="wider" mb={3}>
-                                3. Session & Issue Details
+                                {t("issueDetails")}
                             </Text>
                             <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
                                 <FormControl isInvalid={errors.issueType}>

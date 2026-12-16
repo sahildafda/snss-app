@@ -2,6 +2,7 @@ const Settings = require("../models/Settings");
 const CounsellingBooking = require("../models/CounsellingBooking");
 const sendMail = require("../utils/sendMail");
 const { buildEmailTemplate } = require("../utils/emailTemplate");
+const { getAdminRecipients } = require("../utils/dailyReminderJob");
 
 exports.getPublicSettings = async (req, res) => {
     try {
@@ -86,10 +87,15 @@ exports.submitInquiry = async (req, res) => {
             ctaBg: "#25D366",
         });
 
-        await sendMail(
-            process.env.EMAIL_USER,
-            `New Callback Inquiry from ${name.trim()}`,
-            html
+        const adminRecipients = getAdminRecipients();
+        await Promise.all(
+            adminRecipients.map((recipient) =>
+                sendMail(
+                    recipient,
+                    `New Callback Inquiry from ${name.trim()}`,
+                    html
+                )
+            )
         );
 
         res.status(200).json({

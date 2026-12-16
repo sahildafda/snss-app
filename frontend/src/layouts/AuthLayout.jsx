@@ -1,5 +1,6 @@
 import { Box, Flex, Heading, Text, HStack, VStack, Image } from "@chakra-ui/react";
 import PageTransition from "../components/PageTransition";
+import LanguageSwitcher from "../components/LanguageSwitcher";
 
 const AuthLayout = ({ title, subtitle, children }) => {
     return (
@@ -108,7 +109,10 @@ const AuthLayout = ({ title, subtitle, children }) => {
                     </Box>
 
                     {/* FORM CONTENT WRAPPER */}
-                    <Box px={{ base: 5, md: 6 }} py={{ base: 6, md: 12 }}>
+                    <Box px={{ base: 5, md: 6 }} py={{ base: 6, md: 10 }}>
+                        <Flex justify="flex-end" mb={2}>
+                            <LanguageSwitcher size="xs" />
+                        </Flex>
 
                         <Heading size="lg" mb={2}>
                             {title}

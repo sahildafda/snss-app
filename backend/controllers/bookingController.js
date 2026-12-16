@@ -5,6 +5,7 @@ const CounsellingBooking = require("../models/CounsellingBooking");
 const Settings = require("../models/Settings");
 const sendMail = require("../utils/sendMail");
 const { buildEmailTemplate, CLIENT_URL } = require("../utils/emailTemplate");
+const { getAdminRecipients } = require("../utils/dailyReminderJob");
 const User = require("../models/User");
 
 const formatIST = (dateValue) => {
@@ -220,6 +221,40 @@ exports.createBooking = async (req, res) => {
         });
 
         await sendMail(user.email, "Counselling Booking Confirmation - Sarthi", confirmHtml);
+
+        // Notify Admin emails (EMAIL_USER + pmvatvecha@yahoo.in)
+        const adminRecipients = getAdminRecipients();
+        if (adminRecipients.length > 0) {
+            const adminAlertHtml = buildEmailTemplate({
+                badge: "NEW BOOKING REQUEST",
+                badgeBg: "#FEF3C7",
+                badgeColor: "#B45309",
+                heading: `New Counselling Request from ${user.name}`,
+                introHtml: `<p style="margin: 0;">A client has just submitted a new counselling booking on <strong>Sarthi</strong>. Please review and approve it in the Admin Panel.</p>`,
+                details: [
+                    { label: "Client Name", value: user.name },
+                    { label: "Email", value: user.email },
+                    { label: "Mobile", value: user.mobileNumber },
+                    { label: "City", value: user.city },
+                    { label: "Issue Category", value: issueType },
+                    { label: "Mode", value: counsellingMode },
+                    { label: "Fee", value: isFreeEligible ? "Free Intro Offer" : `₹${amount}` },
+                    ...(!isFreeEligible ? [{ label: "Transaction ID", value: transactionId }] : []),
+                ],
+                ctaLabel: "Review in Admin Panel",
+                ctaUrl: `${CLIENT_URL}/admin/dashboard`,
+            });
+
+            await Promise.allSettled(
+                adminRecipients.map((recipient) =>
+                    sendMail(
+                        recipient,
+                        `New Booking: ${user.name} (${issueType} - ${counsellingMode})`,
+                        adminAlertHtml
+                    )
+                )
+            );
+        }
 
         res.status(201).json({
             message: isFreeEligible
@@ -658,5 +693,59 @@ exports.getBookingDocument = async (req, res) => {
     } catch (error) {
         console.error(error);
         res.status(500).json({ message: "Failed to load document" });
+    }
+};
+
+exports.submitBookingFeedback = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { rating, comment } = req.body;
+
+        const numericRating = Number(rating);
+        if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+            return res.status(400).json({ message: "Rating must be between 1 and 5 stars" });
+        }
+
+        const booking = await CounsellingBooking.findById(id);
+        if (!booking) {
+            return res.status(404).json({ message: "Booking not found" });
+        }
+
+        if (booking.user.toString() !== req.user.id) {
+            return res.status(403).json({ message: "Not authorized to review this booking" });
+        }
+
+        const hasMeetingEnded =
+            booking.status === "Completed" ||
+            (booking.status === "Approved" &&
+                booking.scheduledDateTime &&
+                new Date(booking.scheduledDateTime).getTime() + 30 * 60 * 1000 <= Date.now());
+
+        if (!hasMeetingEnded) {
+            return res.status(400).json({
+                message: "Feedback can be submitted after your counselling session has ended.",
+            });
+        }
+
+        if (booking.feedback?.submittedAt) {
+            return res.status(400).json({ message: "Feedback already submitted for this session" });
+        }
+
+        booking.feedback = {
+            rating: numericRating,
+            comment: typeof comment === "string" ? comment.trim() : "",
+            submittedAt: new Date(),
+        };
+
+        await booking.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Thank you for sharing your feedback!",
+            booking,
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Failed to submit feedback" });
     }
 };

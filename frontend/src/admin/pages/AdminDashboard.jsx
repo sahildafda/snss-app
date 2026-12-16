@@ -60,6 +60,7 @@ import ActivitiesTab from "../components/ActivitiesTab";
 import ReportsTab from "../components/ReportsTab";
 import ProtectedDocumentImage from "../components/ProtectedDocumentImage";
 import api from "../../services/api";
+import { useLanguage } from "../../context/LanguageContext";
 
 const PAGE_SIZE = 8;
 
@@ -96,6 +97,7 @@ const statusColor = (status) => {
 const AdminDashboard = () => {
     const toast = useToast();
     const isMobile = useBreakpointValue({ base: true, lg: false });
+    const { t } = useLanguage();
 
     const [tabIndex, setTabIndex] = useState(0);
     const [sessions, setSessions] = useState([]);
@@ -468,10 +470,10 @@ const AdminDashboard = () => {
                 >
                     <Box>
                         <Heading size={{ base: "md", md: "lg" }} color="gray.800">
-                            Admin Control Center
+                            {t("adminControlCenter")}
                         </Heading>
                         <Text fontSize="sm" color="gray.500">
-                            Analytics, users, activity logs, session approvals, and financial reports.
+                            {t("adminControlSub")}
                         </Text>
                     </Box>
 
@@ -485,7 +487,7 @@ const AdminDashboard = () => {
                             isLoading={loading}
                             onClick={fetchAllData}
                         >
-                            Refresh
+                            {t("refresh")}
                         </Button>
                         <Button
                             size="sm"
@@ -496,7 +498,7 @@ const AdminDashboard = () => {
                             onClick={() => setIsSettingsOpen(true)}
                             display={{ base: "flex", md: "none" }}
                         >
-                            Settings
+                            {t("settings")}
                         </Button>
                     </HStack>
                 </Flex>
@@ -527,21 +529,21 @@ const AdminDashboard = () => {
                             minW={{ base: "max-content", md: "full" }}
                             gap={1.5}
                         >
-                            <AdminTab icon={FaChartPie} label="Overview" />
+                            <AdminTab icon={FaChartPie} label={t("tabOverview")} />
                             <AdminTab
                                 icon={FaCalendarAlt}
-                                label="Sessions"
+                                label={t("tabSessions")}
                                 badge={stats.pending > 0 ? stats.pending : null}
                                 badgeColor="orange"
                             />
                             <AdminTab
                                 icon={FaUsers}
-                                label="Users"
+                                label={t("tabUsers")}
                                 badge={users.length > 0 ? users.length : null}
                                 badgeColor="teal"
                             />
-                            <AdminTab icon={FaHistory} label="Activities" />
-                            <AdminTab icon={FaFileAlt} label="Reports" />
+                            <AdminTab icon={FaHistory} label={t("tabActivities")} />
+                            <AdminTab icon={FaFileAlt} label={t("tabReports")} />
                         </TabList>
                     </Box>
 
@@ -555,6 +557,7 @@ const AdminDashboard = () => {
                             <TabPanel p={0}>
                                 <OverviewAnalyticsTab
                                     overview={overview}
+                                    sessions={sessions}
                                     onSwitchTab={(idx) => setTabIndex(idx)}
                                 />
                             </TabPanel>
@@ -563,7 +566,7 @@ const AdminDashboard = () => {
                             <TabPanel p={0}>
                                 <VStack spacing={5} align="stretch">
                                     <Flex justify="space-between" align="center" wrap="wrap" gap={3}>
-                                        <Heading size="md">Session Requests ({filteredData.length})</Heading>
+                                        <Heading size="md">{t("sessionRequests")} ({filteredData.length})</Heading>
                                         <Button
                                             size="sm"
                                             leftIcon={<Icon as={FaDownload} />}
@@ -1015,6 +1018,22 @@ const AdminDashboard = () => {
                                             <>
                                                 <Text fontWeight="600" color="gray.600">Counsellor Notes:</Text>
                                                 <Text whiteSpace="pre-wrap">{selectedSession.sessionNotes}</Text>
+                                            </>
+                                        )}
+
+                                        {selectedSession.feedback?.rating && (
+                                            <>
+                                                <Text fontWeight="600" color="gray.600">Client Feedback:</Text>
+                                                <Box>
+                                                    <Text fontWeight="700" color="#D97706">
+                                                        ⭐ {selectedSession.feedback.rating}/5
+                                                    </Text>
+                                                    {selectedSession.feedback.comment && (
+                                                        <Text fontSize="xs" color="gray.600" mt={0.5}>
+                                                            {selectedSession.feedback.comment}
+                                                        </Text>
+                                                    )}
+                                                </Box>
                                             </>
                                         )}
                                     </Grid>

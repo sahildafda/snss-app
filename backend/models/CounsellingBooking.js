@@ -74,6 +74,14 @@ const counsellingBookingSchema = new mongoose.Schema(
 
         calendlyInviteeUri: { type: String },
 
+        dailyReminderSentDate: { type: String },
+
+        feedback: {
+            rating: { type: Number, min: 1, max: 5 },
+            comment: { type: String, trim: true },
+            submittedAt: { type: Date },
+        },
+
         isFree: {
             type: Boolean,
             default: false,

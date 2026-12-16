@@ -25,10 +25,13 @@ import {
 } from "@chakra-ui/react";
 import { FiLogOut, FiSettings, FiHome, FiMenu, FiChevronRight } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
+import LanguageSwitcher from "../../components/LanguageSwitcher";
+import { useLanguage } from "../../context/LanguageContext";
 
 const AdminHeader = ({ onOpenSettings }) => {
     const navigate = useNavigate();
     const { isOpen, onOpen, onClose } = useDisclosure();
+    const { t } = useLanguage();
 
     let adminName = "Admin";
     let adminEmail = "admin@sarthi";
@@ -58,41 +61,53 @@ const AdminHeader = ({ onOpenSettings }) => {
             zIndex={1000}
             boxShadow="0 4px 24px rgba(15, 23, 42, 0.05)"
         >
-            <Flex maxW="7xl" mx="auto" align="center" justify="space-between">
+            <Flex maxW="7xl" mx="auto" align="center" justify="space-between" gap={2}>
                 <HStack
-                    spacing={3}
+                    spacing={2.5}
                     cursor="pointer"
                     onClick={() => navigate("/admin/dashboard")}
+                    minW={0}
                 >
                     <Image
                         src="/sarthi-logo-new.jpeg"
                         alt="Sarthi"
-                        boxSize={{ base: "38px", md: "44px" }}
+                        boxSize={{ base: "36px", md: "44px" }}
                         rounded="xl"
                         objectFit="cover"
+                        flexShrink={0}
                     />
-                    <Box>
-                        <HStack spacing={2} align="center">
+                    <Box minW={0}>
+                        <HStack spacing={1.5} align="center">
                             <Text
                                 fontSize={{ base: "lg", md: "xl" }}
                                 fontWeight="700"
                                 fontFamily="'Playfair Display', serif"
                                 color="brand.700"
-                                lineHeight="1"
+                                lineHeight="1.1"
+                                noOfLines={1}
                             >
-                                Sarthi
+                                {t("brandName")}
                             </Text>
-                            <Badge colorScheme="purple" rounded="full" fontSize="10px" px={2}>
-                                Admin
+                            <Badge colorScheme="purple" rounded="full" fontSize="9px" px={2} flexShrink={0}>
+                                {t("adminBadge")}
                             </Badge>
                         </HStack>
-                        <Text fontSize="10px" color="gray.500" fontWeight="500" mt={0.5}>
-                            Counselling Management Panel
+                        <Text
+                            fontSize="10px"
+                            color="gray.500"
+                            fontWeight="500"
+                            mt={0.5}
+                            display={{ base: "none", sm: "block" }}
+                            noOfLines={1}
+                        >
+                            {t("adminSubtitle")}
                         </Text>
                     </Box>
                 </HStack>
 
-                <HStack spacing={2.5}>
+                <HStack spacing={2} flexShrink={0}>
+                    <LanguageSwitcher size="xs" />
+
                     {onOpenSettings && (
                         <Button
                             size="sm"
@@ -103,7 +118,7 @@ const AdminHeader = ({ onOpenSettings }) => {
                             onClick={onOpenSettings}
                             display={{ base: "none", md: "flex" }}
                         >
-                            Settings
+                            {t("settings")}
                         </Button>
                     )}
 
@@ -129,16 +144,16 @@ const AdminHeader = ({ onOpenSettings }) => {
 
                             <MenuList rounded="xl" shadow="lg">
                                 <MenuItem icon={<FiHome />} onClick={() => navigate("/home")}>
-                                    View Website
+                                    {t("viewWebsite")}
                                 </MenuItem>
                                 {onOpenSettings && (
                                     <MenuItem icon={<FiSettings />} onClick={onOpenSettings}>
-                                        Platform Settings
+                                        {t("platformSettings")}
                                     </MenuItem>
                                 )}
                                 <MenuDivider />
                                 <MenuItem icon={<FiLogOut />} onClick={handleLogout} color="red.500">
-                                    Logout
+                                    {t("logout")}
                                 </MenuItem>
                             </MenuList>
                         </Menu>

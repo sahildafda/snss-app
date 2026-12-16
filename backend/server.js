@@ -4,9 +4,11 @@ const cors = require("cors");
 const helmet = require("helmet");
 const connectDB = require("./config/db");
 const { sanitizeInputs, apiLimiter } = require("./middleware/securityMiddleware");
+const { startDailyReminderScheduler } = require("./utils/dailyReminderJob");
 
 dotenv.config();
 connectDB();
+startDailyReminderScheduler();
 
 const app = express();
 

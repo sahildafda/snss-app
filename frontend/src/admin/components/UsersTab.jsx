@@ -31,9 +31,11 @@ import {
 import { useMemo, useState } from "react";
 import { FaWhatsapp, FaDownload, FaEye, FaUserCheck, FaUserSlash } from "react-icons/fa";
 import api from "../../services/api";
+import { useLanguage } from "../../context/LanguageContext";
 
 const UsersTab = ({ users, onRefreshUsers }) => {
     const toast = useToast();
+    const { t } = useLanguage();
     const isMobile = useBreakpointValue({ base: true, lg: false });
 
     const [search, setSearch] = useState("");
@@ -141,7 +143,7 @@ const UsersTab = ({ users, onRefreshUsers }) => {
         <VStack spacing={5} align="stretch">
             <Flex justify="space-between" align={{ base: "start", sm: "center" }} direction={{ base: "column", sm: "row" }} gap={3}>
                 <Box>
-                    <Heading size="md">Registered Clients ({filteredUsers.length})</Heading>
+                    <Heading size="md">{t("registeredClients")} ({filteredUsers.length})</Heading>
                     <Text fontSize="xs" color="gray.500">
                         View client profiles, booking history, total spend, and account status.
                     </Text>

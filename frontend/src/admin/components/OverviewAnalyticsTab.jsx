@@ -21,7 +21,18 @@ import {
     FaLaptop,
     FaBuilding,
     FaArrowRight,
+    FaClock,
+    FaVideo,
+    FaWhatsapp,
+    FaStar,
 } from "react-icons/fa";
+import { useLanguage } from "../../context/LanguageContext";
+
+const getISTDateKey = (dateInput = new Date()) => {
+    const d = new Date(dateInput);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+};
 
 const MetricCard = ({ title, value, subtext, icon, accent = "brand.600", bgIcon = "teal.50" }) => (
     <Box
@@ -62,7 +73,8 @@ const MetricCard = ({ title, value, subtext, icon, accent = "brand.600", bgIcon 
     </Box>
 );
 
-const OverviewAnalyticsTab = ({ overview, onSwitchTab }) => {
+const OverviewAnalyticsTab = ({ overview, sessions = [], onSwitchTab }) => {
+    const { t } = useLanguage();
     if (!overview) return null;
 
     const { userStats, bookingStats, analytics, activities } = overview;
@@ -73,12 +85,122 @@ const OverviewAnalyticsTab = ({ overview, onSwitchTab }) => {
     const totalBookings = bookingStats?.totalBookings || 1;
     const totalUsers = userStats?.totalUsers || 1;
 
+    const todayKey = getISTDateKey(new Date());
+    const todaysMeetings = (sessions || [])
+        .filter(
+            (s) =>
+                s.status === "Approved" &&
+                s.scheduledDateTime &&
+                getISTDateKey(s.scheduledDateTime) === todayKey
+        )
+        .sort((a, b) => new Date(a.scheduledDateTime) - new Date(b.scheduledDateTime));
+
     return (
         <VStack spacing={6} align="stretch">
+            {/* ================= TODAY'S MEETINGS SPOTLIGHT ================= */}
+            <Box
+                bg={todaysMeetings.length > 0 ? "teal.50" : "white"}
+                border="1px solid"
+                borderColor={todaysMeetings.length > 0 ? "brand.300" : "gray.100"}
+                p={{ base: 4, md: 5 }}
+                rounded="2xl"
+                shadow="sm"
+            >
+                <Flex justify="space-between" align="center" mb={todaysMeetings.length > 0 ? 4 : 0} wrap="wrap" gap={2}>
+                    <HStack spacing={2.5}>
+                        <Flex w={9} h={9} rounded="xl" bg="brand.600" color="white" align="center" justify="center">
+                            <Icon as={FaClock} />
+                        </Flex>
+                        <Box>
+                            <Heading size="sm" color="gray.800">{t("todaysMeetingsTitle")}</Heading>
+                            <Text fontSize="xs" color="gray.500">
+                                {todaysMeetings.length > 0
+                                    ? `${todaysMeetings.length} session(s) scheduled for today (${todayKey})`
+                                    : t("noMeetingsToday")}
+                            </Text>
+                        </Box>
+                    </HStack>
+                    {todaysMeetings.length > 0 && (
+                        <Badge colorScheme="teal" rounded="full" px={3} py={1}>
+                            {todaysMeetings.length} TODAY
+                        </Badge>
+                    )}
+                </Flex>
+
+                {todaysMeetings.length > 0 && (
+                    <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
+                        {todaysMeetings.map((m) => {
+                            const rawPhone = (m.user?.mobileNumber || "").replace(/\D/g, "");
+                            const waPhone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
+                            const timeLabel = new Date(m.scheduledDateTime).toLocaleTimeString("en-IN", {
+                                timeZone: "Asia/Kolkata",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                            });
+                            return (
+                                <Flex
+                                    key={m._id}
+                                    bg="white"
+                                    p={3.5}
+                                    rounded="xl"
+                                    border="1px solid"
+                                    borderColor="teal.100"
+                                    justify="space-between"
+                                    align="center"
+                                    gap={3}
+                                >
+                                    <Box minW={0}>
+                                        <HStack spacing={2}>
+                                            <Badge colorScheme="teal" rounded="full">{timeLabel} IST</Badge>
+                                            <Badge colorScheme={m.counsellingMode === "Online" ? "blue" : "orange"} rounded="full">
+                                                {m.counsellingMode}
+                                            </Badge>
+                                        </HStack>
+                                        <Text fontSize="sm" fontWeight="700" mt={1} noOfLines={1}>
+                                            {m.user?.name} — {m.issueType}
+                                        </Text>
+                                        <Text fontSize="xs" color="gray.500">{m.user?.mobileNumber}</Text>
+                                    </Box>
+                                    <HStack spacing={1.5} flexShrink={0}>
+                                        {waPhone && (
+                                            <Button
+                                                as="a"
+                                                href={`https://wa.me/${waPhone}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                size="xs"
+                                                colorScheme="whatsapp"
+                                                rounded="full"
+                                            >
+                                                <Icon as={FaWhatsapp} />
+                                            </Button>
+                                        )}
+                                        {m.meetingLink && (
+                                            <Button
+                                                as="a"
+                                                href={m.meetingLink}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                size="xs"
+                                                colorScheme="green"
+                                                rounded="full"
+                                                leftIcon={<Icon as={FaVideo} />}
+                                            >
+                                                Join
+                                            </Button>
+                                        )}
+                                    </HStack>
+                                </Flex>
+                            );
+                        })}
+                    </SimpleGrid>
+                )}
+            </Box>
+
             {/* ================= EXECUTIVE KPI ROW ================= */}
             <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} spacing={4}>
                 <MetricCard
-                    title="Total Registered Users"
+                    title={t("totalUsers")}
                     value={userStats?.totalUsers ?? 0}
                     subtext={`+${userStats?.newUsersThisMonth ?? 0} this month • ${userStats?.activeUsers ?? 0} active`}
                     icon={FaUsers}
@@ -86,7 +208,7 @@ const OverviewAnalyticsTab = ({ overview, onSwitchTab }) => {
                     bgIcon="teal.50"
                 />
                 <MetricCard
-                    title="Total Revenue"
+                    title={t("totalRevenue")}
                     value={`₹${(bookingStats?.totalRevenue ?? 0).toLocaleString("en-IN")}`}
                     subtext={`₹${(bookingStats?.revenueThisMonth ?? 0).toLocaleString("en-IN")} this month • ${bookingStats?.paidCount ?? 0} paid`}
                     icon={FaRupeeSign}
@@ -94,7 +216,7 @@ const OverviewAnalyticsTab = ({ overview, onSwitchTab }) => {
                     bgIcon="green.50"
                 />
                 <MetricCard
-                    title="Total Counselling Sessions"
+                    title={t("totalSessions")}
                     value={bookingStats?.totalBookings ?? 0}
                     subtext={`${bookingStats?.pendingCount ?? 0} pending • ${bookingStats?.completedCount ?? 0} completed`}
                     icon={FaCalendarCheck}
@@ -102,10 +224,14 @@ const OverviewAnalyticsTab = ({ overview, onSwitchTab }) => {
                     bgIcon="purple.50"
                 />
                 <MetricCard
-                    title="Approval & Completion"
+                    title={t("approvalCompletion")}
                     value={`${bookingStats?.approvalRate ?? 0}%`}
-                    subtext={`${bookingStats?.onlineCount ?? 0} Online • ${bookingStats?.offlineCount ?? 0} Offline`}
-                    icon={FaChartLine}
+                    subtext={
+                        bookingStats?.feedbackCount > 0
+                            ? `⭐ ${bookingStats.averageRating}/5 (${bookingStats.feedbackCount} reviews)`
+                            : `${bookingStats?.onlineCount ?? 0} Online • ${bookingStats?.offlineCount ?? 0} Offline`
+                    }
+                    icon={bookingStats?.feedbackCount > 0 ? FaStar : FaChartLine}
                     accent="orange.500"
                     bgIcon="orange.50"
                 />

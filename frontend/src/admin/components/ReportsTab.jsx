@@ -25,6 +25,7 @@ import { useMemo, useState } from "react";
 import { FaFilePdf } from "react-icons/fa";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { useLanguage } from "../../context/LanguageContext";
 
 const formatAmountPDF = (val) => `Rs. ${Number(val || 0).toLocaleString("en-IN")}`;
 
@@ -87,6 +88,7 @@ const addPdfFooters = (doc) => {
 
 const ReportsTab = ({ sessions, users }) => {
     const toast = useToast();
+    const { t } = useLanguage();
     const [fromDate, setFromDate] = useState("");
     const [toDate, setToDate] = useState("");
 
@@ -342,7 +344,7 @@ const ReportsTab = ({ sessions, users }) => {
                 gap={3}
             >
                 <Box>
-                    <Heading size="md">PDF Reports & Statements</Heading>
+                    <Heading size="md">{t("pdfReports")}</Heading>
                     <Text fontSize="xs" color="gray.500">
                         Select a date range and download clean, formatted PDF reports with one click.
                     </Text>

@@ -1,7 +1,10 @@
 import { Box, Button, Text, Badge, Flex, HStack } from "@chakra-ui/react";
 import { Link } from "react-router-dom";
+import { useLanguage } from "../context/LanguageContext";
 
 const OfferCard = ({ offerInfo }) => {
+    const { t } = useLanguage();
+
     if (
         offerInfo &&
         (!offerInfo.freeOfferEnabled ||
@@ -25,20 +28,19 @@ const OfferCard = ({ offerInfo }) => {
         >
             <HStack justify="space-between" wrap="wrap" gap={2} mb={2}>
                 <Badge colorScheme="teal" px={3} py={1} rounded="full">
-                    LIMITED INTRO OFFER
+                    {t("offerBadge")}
                 </Badge>
                 <Badge colorScheme="orange" px={3} py={1} rounded="full">
-                    Only {remaining} of {limit} Free Slots Left!
+                    {remaining} / {limit} {t("freeSessionsBadgeSuffix")}
                 </Badge>
             </HStack>
 
             <Text fontSize={{ base: "xl", md: "2xl" }} fontWeight="700" color="gray.800" mb={1.5}>
-                Get your first counselling session FREE!
+                {t("offerTitle")}
             </Text>
 
             <Text color="gray.600" fontSize={{ base: "sm", md: "md" }} maxW="3xl">
-                First-time clients receive a complimentary 1-on-1 session with our relationship
-                counsellor. Book now before the free slots run out.
+                {t("offerDesc")}
             </Text>
 
             <Flex mt={5}>
@@ -49,7 +51,7 @@ const OfferCard = ({ offerInfo }) => {
                     rounded="full"
                     px={7}
                 >
-                    Claim Free Session
+                    {t("claimFreeSession")}
                 </Button>
             </Flex>
         </Box>

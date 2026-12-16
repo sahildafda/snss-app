@@ -28,10 +28,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import AuthLayout from "../layouts/AuthLayout";
 import api from "../services/api";
+import { useLanguage } from "../context/LanguageContext";
 
 const Login = () => {
     const toast = useToast();
     const navigate = useNavigate();
+    const { t } = useLanguage();
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -173,14 +175,14 @@ const Login = () => {
             <Flex flex="1" align="center" justify="center" px={{ base: 2, md: 8 }} py={{ base: 4, md: 10 }}>
                 <Stack as="form" onSubmit={handleLogin} spacing={5} minW="100%">
                     <Stack spacing={1}>
-                        <Heading size="lg" color="gray.800">Welcome Back</Heading>
+                        <Heading size="lg" color="gray.800">{t("welcomeBack")}</Heading>
                         <Text color="gray.500" fontSize="sm">
-                            Sign in to manage your counselling sessions with Sarthi.
+                            {t("loginSub")}
                         </Text>
                     </Stack>
 
                     <FormControl>
-                        <FormLabel fontSize="sm" fontWeight="600">Email Address</FormLabel>
+                        <FormLabel fontSize="sm" fontWeight="600">{t("emailAddress")}</FormLabel>
                         <Input
                             type="email"
                             placeholder="you@example.com"
@@ -191,7 +193,7 @@ const Login = () => {
 
                     <FormControl>
                         <Flex justify="space-between" align="center" mb={1}>
-                            <FormLabel fontSize="sm" fontWeight="600" mb={0}>Password</FormLabel>
+                            <FormLabel fontSize="sm" fontWeight="600" mb={0}>{t("password")}</FormLabel>
                             <Button
                                 variant="link"
                                 size="xs"
@@ -202,7 +204,7 @@ const Login = () => {
                                     openForgot();
                                 }}
                             >
-                                Forgot Password?
+                                {t("forgotPassword")}
                             </Button>
                         </Flex>
                         <InputGroup>
@@ -231,11 +233,11 @@ const Login = () => {
                         rounded="full"
                         isLoading={loading}
                     >
-                        Login
+                        {t("login")}
                     </Button>
 
                     <Text textAlign="center" fontSize="sm" color="gray.600">
-                        Don’t have an account?{" "}
+                        {t("noAccount")}{" "}
                         <Text
                             as={Link}
                             to="/register"
@@ -243,13 +245,13 @@ const Login = () => {
                             fontWeight="700"
                             display="inline"
                         >
-                            Register Now
+                            {t("registerNow")}
                         </Text>
                     </Text>
 
                     <Text textAlign="center" fontSize="xs" color="gray.400">
                         <Text as={Link} to="/home" _hover={{ color: "brand.600" }}>
-                            ← Back to Home
+                            ← {t("backToHome")}
                         </Text>
                     </Text>
                 </Stack>

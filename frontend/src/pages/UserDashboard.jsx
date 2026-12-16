@@ -25,19 +25,36 @@ import {
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState, useCallback } from "react";
-import { FaCalendarAlt, FaVideo, FaClock, FaPlus } from "react-icons/fa";
+import { FaCalendarAlt, FaVideo, FaClock, FaPlus, FaStar, FaBell } from "react-icons/fa";
 import Navbar from "../components/Navbar";
 import OfferCard from "../components/OfferCard";
 import SessionTable from "../components/SessionTable";
 import CalendlyModal from "../components/CalendlyModal";
+import FeedbackModal from "../components/FeedbackModal";
 import api from "../services/api";
 import Footer from "../components/Footer";
+import { useLanguage } from "../context/LanguageContext";
 
 const MotionBox = motion.create(Box);
+
+const getISTDateKey = (dateInput = new Date()) => {
+    const d = new Date(dateInput);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+};
+
+const isSessionEnded = (b) => {
+    if (b.status === "Completed") return true;
+    if (b.status === "Approved" && b.scheduledDateTime) {
+        return new Date(b.scheduledDateTime).getTime() + 30 * 60 * 1000 <= Date.now();
+    }
+    return false;
+};
 
 const UserDashboard = () => {
     const navigate = useNavigate();
     const toast = useToast();
+    const { t } = useLanguage();
 
     const storedUser = localStorage.getItem("user");
     let user = null;
@@ -53,11 +70,18 @@ const UserDashboard = () => {
     const [calendlyUrl, setCalendlyUrl] = useState("");
     const [selectedBooking, setSelectedBooking] = useState(null);
     const [calendlyBooking, setCalendlyBooking] = useState(null);
+    const [feedbackBooking, setFeedbackBooking] = useState(null);
 
     const {
         isOpen: isCalendlyOpen,
         onOpen: openCalendly,
         onClose: closeCalendly,
+    } = useDisclosure();
+
+    const {
+        isOpen: isFeedbackOpen,
+        onOpen: openFeedback,
+        onClose: closeFeedback,
     } = useDisclosure();
 
     const fetchDashboardData = useCallback(async () => {
@@ -77,7 +101,21 @@ const UserDashboard = () => {
             ]);
 
             if (bookingsRes.data.success) {
-                setBookings(bookingsRes.data.bookings || []);
+                const list = bookingsRes.data.bookings || [];
+                setBookings(list);
+
+                // Auto-prompt post-meeting feedback if session ended & not yet reviewed
+                const needsFeedback = list.find(
+                    (b) => isSessionEnded(b) && !b.feedback?.submittedAt
+                );
+                if (needsFeedback) {
+                    const key = `sarthi_feedback_prompted_${needsFeedback._id}`;
+                    if (!sessionStorage.getItem(key)) {
+                        sessionStorage.setItem(key, "1");
+                        setFeedbackBooking(needsFeedback);
+                        openFeedback();
+                    }
+                }
             }
             setOfferInfo(freeRes.data);
             setCalendlyUrl(settingsRes.data?.calendlySchedulingUrl || "");
@@ -113,6 +151,25 @@ const UserDashboard = () => {
         );
     };
 
+    const handleOpenFeedback = (booking) => {
+        setFeedbackBooking(booking);
+        openFeedback();
+    };
+
+    const handleFeedbackSubmitted = (updatedBooking) => {
+        setBookings((prev) =>
+            prev.map((b) => (b._id === updatedBooking._id ? updatedBooking : b))
+        );
+    };
+
+    const todayKey = getISTDateKey(new Date());
+    const todaysSessions = bookings.filter(
+        (b) =>
+            b.status === "Approved" &&
+            b.scheduledDateTime &&
+            getISTDateKey(b.scheduledDateTime) === todayKey
+    );
+
     const pendingSlotBooking = bookings.find(
         (b) =>
             b.status === "Approved" &&
@@ -122,7 +179,14 @@ const UserDashboard = () => {
     );
 
     const upcomingScheduled = bookings.find(
-        (b) => b.status === "Approved" && (b.scheduledDateTime || b.calendlyEventUri)
+        (b) =>
+            b.status === "Approved" &&
+            (b.scheduledDateTime || b.calendlyEventUri) &&
+            !todaysSessions.some((ts) => ts._id === b._id)
+    );
+
+    const pendingFeedbackBooking = bookings.find(
+        (b) => isSessionEnded(b) && !b.feedback?.submittedAt
     );
 
     const completedCount = bookings.filter((b) => b.status === "Completed").length;
@@ -153,13 +217,13 @@ const UserDashboard = () => {
                     >
                         <VStack align="start" spacing={2}>
                             <Badge bg="whiteAlpha.200" color="white" px={3} py={1} rounded="full">
-                                Client Portal
+                                {t("clientPortal")}
                             </Badge>
                             <Heading size={{ base: "md", md: "lg" }}>
-                                Welcome back, {user?.name} 🌿
+                                {t("welcomeUser")} {user?.name} 🌿
                             </Heading>
                             <Text fontSize="sm" opacity={0.9}>
-                                Track your counselling requests, pick your time slot, and join online sessions.
+                                {t("portalSub")}
                             </Text>
                         </VStack>
 
@@ -174,17 +238,126 @@ const UserDashboard = () => {
                             w={{ base: "full", md: "auto" }}
                             onClick={() => navigate("/user/book-slot")}
                         >
-                            Book New Session
+                            {t("bookNewSession")}
                         </Button>
                     </Flex>
                 </MotionBox>
 
                 {/* ================= QUICK STATS ================= */}
                 <SimpleGrid columns={{ base: 3 }} spacing={{ base: 3, md: 5 }} mb={6}>
-                    <StatBox label="Total Requests" value={bookings.length} />
-                    <StatBox label="Active / Approved" value={approvedCount} color="green.600" />
-                    <StatBox label="Completed" value={completedCount} color="purple.600" />
+                    <StatBox label={t("totalRequests")} value={bookings.length} />
+                    <StatBox label={t("activeApproved")} value={approvedCount} color="green.600" />
+                    <StatBox label={t("completed")} value={completedCount} color="purple.600" />
                 </SimpleGrid>
+
+                {/* ================= HAPPENING TODAY BANNER ================= */}
+                {todaysSessions.map((ts) => (
+                    <Box
+                        key={ts._id}
+                        bgGradient="linear(to-r, teal.50, emerald.50)"
+                        border="2px solid"
+                        borderColor="brand.400"
+                        p={{ base: 5, md: 6 }}
+                        rounded="2xl"
+                        mb={6}
+                        shadow="md"
+                    >
+                        <Flex
+                            direction={{ base: "column", md: "row" }}
+                            align={{ base: "start", md: "center" }}
+                            justify="space-between"
+                            gap={4}
+                        >
+                            <VStack align="start" spacing={1.5}>
+                                <HStack>
+                                    <Badge colorScheme="teal" rounded="full" px={3} py={0.5}>
+                                        <HStack spacing={1.5}>
+                                            <Icon as={FaBell} boxSize={2.5} />
+                                            <Text>{t("todaySessionBadge")}</Text>
+                                        </HStack>
+                                    </Badge>
+                                    <Badge colorScheme={ts.counsellingMode === "Online" ? "blue" : "orange"} rounded="full">
+                                        {ts.counsellingMode}
+                                    </Badge>
+                                </HStack>
+                                <Heading size="sm" color="gray.800">
+                                    {t("todaySessionTitle")} — {ts.issueType}
+                                </Heading>
+                                <HStack fontSize="sm" color="brand.700" fontWeight="700">
+                                    <Icon as={FaClock} />
+                                    <Text>
+                                        {new Date(ts.scheduledDateTime).toLocaleTimeString("en-IN", {
+                                            timeZone: "Asia/Kolkata",
+                                            hour: "2-digit",
+                                            minute: "2-digit",
+                                        })}{" "}
+                                        IST
+                                    </Text>
+                                </HStack>
+                            </VStack>
+
+                            {ts.meetingLink && (
+                                <Button
+                                    as="a"
+                                    href={ts.meetingLink}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    variant="primary"
+                                    rounded="full"
+                                    px={6}
+                                    leftIcon={<Icon as={FaVideo} />}
+                                    w={{ base: "full", md: "auto" }}
+                                >
+                                    {t("joinGoogleMeet")}
+                                </Button>
+                            )}
+                        </Flex>
+                    </Box>
+                ))}
+
+                {/* ================= POST-MEETING FEEDBACK BANNER ================= */}
+                {pendingFeedbackBooking && (
+                    <Box
+                        bgGradient="linear(to-r, yellow.50, orange.50)"
+                        border="1px solid"
+                        borderColor="orange.200"
+                        p={{ base: 5, md: 6 }}
+                        rounded="2xl"
+                        mb={6}
+                        shadow="sm"
+                    >
+                        <Flex
+                            direction={{ base: "column", md: "row" }}
+                            align={{ base: "start", md: "center" }}
+                            justify="space-between"
+                            gap={4}
+                        >
+                            <VStack align="start" spacing={1}>
+                                <Badge colorScheme="orange" rounded="full" px={3}>
+                                    {t("feedbackBannerBadge")}
+                                </Badge>
+                                <Heading size="sm" color="gray.800">
+                                    {t("feedbackBannerTitle")}
+                                </Heading>
+                                <Text fontSize="sm" color="gray.600">
+                                    {t("feedbackBannerSub")}
+                                </Text>
+                            </VStack>
+
+                            <Button
+                                colorScheme="orange"
+                                rounded="full"
+                                px={6}
+                                leftIcon={<Icon as={FaStar} />}
+                                flexShrink={0}
+                                w={{ base: "full", md: "auto" }}
+                                onClick={() => handleOpenFeedback(pendingFeedbackBooking)}
+                            >
+                                {t("giveFeedbackBtn")}
+                            </Button>
+                        </Flex>
+                    </Box>
+                )}
 
                 {/* ================= ACTION REQUIRED: PICK CALENDLY SLOT ================= */}
                 {pendingSlotBooking && (
@@ -205,13 +378,13 @@ const UserDashboard = () => {
                         >
                             <VStack align="start" spacing={1}>
                                 <Badge colorScheme="orange" rounded="full" px={3}>
-                                    ACTION REQUIRED
+                                    {t("actionRequired")}
                                 </Badge>
                                 <Heading size="sm" color="gray.800">
-                                    Your Online Session ({pendingSlotBooking.issueType}) is Approved!
+                                    {pendingSlotBooking.issueType} ({pendingSlotBooking.counsellingMode})
                                 </Heading>
                                 <Text fontSize="sm" color="gray.600">
-                                    Please choose your preferred date & time slot now. Your Google Meet link will be generated automatically.
+                                    {t("step3Desc")}
                                 </Text>
                             </VStack>
 
@@ -224,7 +397,7 @@ const UserDashboard = () => {
                                 w={{ base: "full", md: "auto" }}
                                 onClick={() => handlePickSlot(pendingSlotBooking)}
                             >
-                                Pick Your Time Slot
+                                {t("pickSlotNow")}
                             </Button>
                         </Flex>
                     </Box>
@@ -249,7 +422,7 @@ const UserDashboard = () => {
                         >
                             <VStack align="start" spacing={1.5}>
                                 <Badge colorScheme="green" rounded="full" px={3}>
-                                    UPCOMING SESSION
+                                    {t("upcomingSession")}
                                 </Badge>
                                 <Heading size="sm" color="gray.800">
                                     {upcomingScheduled.issueType} ({upcomingScheduled.counsellingMode})
@@ -284,7 +457,7 @@ const UserDashboard = () => {
                                     leftIcon={<Icon as={FaVideo} />}
                                     w={{ base: "full", md: "auto" }}
                                 >
-                                    Join Google Meet
+                                    {t("joinGoogleMeet")}
                                 </Button>
                             )}
                         </Flex>
@@ -311,17 +484,15 @@ const UserDashboard = () => {
                         borderColor="gray.100"
                     >
                         <Text color="gray.600" fontWeight="600" mb={2}>
-                            You haven’t booked any counselling sessions yet.
-                        </Text>
-                        <Text color="gray.400" fontSize="sm" mb={5}>
-                            Click below to submit your first session request.
+                            {t("noSessionsYet")}
                         </Text>
                         <Button
                             variant="primary"
                             rounded="full"
+                            mt={3}
                             onClick={() => navigate("/user/book-slot")}
                         >
-                            Book Your First Session
+                            {t("bookFirstSession")}
                         </Button>
                     </Box>
                 ) : (
@@ -329,6 +500,7 @@ const UserDashboard = () => {
                         bookings={bookings}
                         onViewDetails={(b) => setSelectedBooking(b)}
                         onPickSlot={handlePickSlot}
+                        onGiveFeedback={handleOpenFeedback}
                     />
                 )}
             </Box>
@@ -342,7 +514,7 @@ const UserDashboard = () => {
             >
                 <ModalOverlay backdropFilter="blur(4px)" />
                 <ModalContent rounded="2xl" mx={4}>
-                    <ModalHeader>Session Details</ModalHeader>
+                    <ModalHeader>{t("sessionDetails")}</ModalHeader>
                     <ModalCloseButton />
                     <ModalBody>
                         {selectedBooking && (
@@ -362,10 +534,10 @@ const UserDashboard = () => {
                                     </Badge>
                                 </Box>
 
-                                <Text fontWeight="600" color="gray.500">Issue Type:</Text>
+                                <Text fontWeight="600" color="gray.500">{t("issueType")}:</Text>
                                 <Text>{selectedBooking.issueType}</Text>
 
-                                <Text fontWeight="600" color="gray.500">Mode:</Text>
+                                <Text fontWeight="600" color="gray.500">{t("counsellingMode")}:</Text>
                                 <Text>{selectedBooking.counsellingMode}</Text>
 
                                 <Text fontWeight="600" color="gray.500">Fee:</Text>
@@ -398,8 +570,24 @@ const UserDashboard = () => {
                                             w="fit-content"
                                             leftIcon={<Icon as={FaVideo} />}
                                         >
-                                            Join Session
+                                            {t("joinGoogleMeet")}
                                         </Button>
+                                    </>
+                                )}
+
+                                {selectedBooking.feedback?.rating && (
+                                    <>
+                                        <Text fontWeight="600" color="gray.500">Your Feedback:</Text>
+                                        <Box>
+                                            <Text fontWeight="700" color="#D97706">
+                                                ⭐ {selectedBooking.feedback.rating}/5
+                                            </Text>
+                                            {selectedBooking.feedback.comment && (
+                                                <Text fontSize="xs" color="gray.600" mt={0.5}>
+                                                    {selectedBooking.feedback.comment}
+                                                </Text>
+                                            )}
+                                        </Box>
                                     </>
                                 )}
 
@@ -416,7 +604,7 @@ const UserDashboard = () => {
                     </ModalBody>
                     <ModalFooter>
                         <Button rounded="full" onClick={() => setSelectedBooking(null)}>
-                            Close
+                            {t("close")}
                         </Button>
                     </ModalFooter>
                 </ModalContent>
@@ -430,6 +618,14 @@ const UserDashboard = () => {
                 user={user}
                 calendlyUrl={calendlyUrl}
                 onScheduled={handleSlotSaved}
+            />
+
+            {/* ================= POST-MEETING FEEDBACK MODAL ================= */}
+            <FeedbackModal
+                isOpen={isFeedbackOpen}
+                onClose={closeFeedback}
+                booking={feedbackBooking}
+                onSubmitted={handleFeedbackSubmitted}
             />
 
             <Footer />
