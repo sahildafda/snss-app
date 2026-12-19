@@ -27,6 +27,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import AuthLayout from "../layouts/AuthLayout";
+import SeoHead from "../components/SeoHead";
 import api from "../services/api";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -172,6 +173,7 @@ const Login = () => {
 
     return (
         <AuthLayout title="" subtitle="">
+            <SeoHead title="Login — Sarthi" noIndex />
             <Flex flex="1" align="center" justify="center" px={{ base: 2, md: 8 }} py={{ base: 4, md: 10 }}>
                 <Stack as="form" onSubmit={handleLogin} spacing={5} minW="100%">
                     <Stack spacing={1}>

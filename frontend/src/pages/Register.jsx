@@ -23,6 +23,7 @@ import {
 } from "@chakra-ui/react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import AuthLayout from "../layouts/AuthLayout";
+import SeoHead from "../components/SeoHead";
 import { FaMale, FaFemale } from "react-icons/fa";
 import api from "../services/api";
 import { useLanguage } from "../context/LanguageContext";
@@ -197,6 +198,7 @@ const Register = () => {
             title={t("createAccount")}
             subtitle={t("registerSub")}
         >
+            <SeoHead title="Register — Sarthi" noIndex />
             <Box>
 
                 {/* Progress */}

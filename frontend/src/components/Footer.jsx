@@ -53,6 +53,9 @@ export default function Footer() {
                         <ChakraLink as={Link} to="/home" fontSize="sm" _hover={{ color: "teal.300" }}>
                             {t("home")}
                         </ChakraLink>
+                        <ChakraLink as={Link} to="/blogs" fontSize="sm" _hover={{ color: "teal.300" }}>
+                            {t("blogsNav")}
+                        </ChakraLink>
                         <ChakraLink as={Link} to="/user/dashboard" fontSize="sm" _hover={{ color: "teal.300" }}>
                             {t("dashboard")}
                         </ChakraLink>

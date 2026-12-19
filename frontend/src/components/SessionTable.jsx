@@ -43,6 +43,15 @@ const isSessionEnded = (b) => {
     return false;
 };
 
+const isMeetingFinished = (b) => {
+    if (b.status === "Completed" || b.status === "Rejected") return true;
+    if (b.feedback?.submittedAt) return true;
+    if (b.scheduledDateTime) {
+        return new Date(b.scheduledDateTime).getTime() + 60 * 60 * 1000 <= Date.now();
+    }
+    return false;
+};
+
 const SessionTable = ({ bookings, onViewDetails, onPickSlot, onGiveFeedback }) => {
     const isMobile = useBreakpointValue({ base: true, md: false });
     const { t } = useLanguage();
@@ -135,7 +144,7 @@ const SessionTable = ({ bookings, onViewDetails, onPickSlot, onGiveFeedback }) =
                                                 {t("pickSlotShort")}
                                             </Button>
                                         )}
-                                        {b.status === "Approved" && b.meetingLink && (
+                                        {b.status === "Approved" && b.meetingLink && !isMeetingFinished(b) && (
                                             <Button
                                                 as="a"
                                                 href={b.meetingLink}
@@ -274,7 +283,7 @@ const SessionTable = ({ bookings, onViewDetails, onPickSlot, onGiveFeedback }) =
                                                         {t("pickSlotShort")}
                                                     </Button>
                                                 )}
-                                                {b.status === "Approved" && b.meetingLink && (
+                                                {b.status === "Approved" && b.meetingLink && !isMeetingFinished(b) && (
                                                     <Button
                                                         as="a"
                                                         href={b.meetingLink}

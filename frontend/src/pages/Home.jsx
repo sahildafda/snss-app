@@ -50,10 +50,14 @@ import {
     FaWhatsapp,
     FaPhoneAlt,
     FaQuestionCircle,
+    FaNewspaper,
 } from "react-icons/fa";
 import { FiMenu, FiArrowRight, FiChevronRight, FiLogIn, FiUserPlus } from "react-icons/fi";
 import Footer from "../components/Footer";
 import LanguageSwitcher from "../components/LanguageSwitcher";
+import TutorialVideoPlayer from "../components/TutorialVideoPlayer";
+import BlogCard from "../components/BlogCard";
+import SeoHead from "../components/SeoHead";
 import { useLanguage } from "../context/LanguageContext";
 import api from "../services/api";
 
@@ -88,12 +92,17 @@ export default function Home() {
         message: "",
     });
     const [sendingInquiry, setSendingInquiry] = useState(false);
+    const [blogs, setBlogs] = useState([]);
 
     useEffect(() => {
         api.get("/settings/public")
             .then((res) => {
                 if (res.data) setSettings(res.data);
             })
+            .catch(() => {});
+
+        api.get("/blogs?limit=3")
+            .then((res) => setBlogs(res.data?.blogs || []))
             .catch(() => {});
     }, []);
 
@@ -128,6 +137,10 @@ export default function Home() {
 
     return (
         <Box bg="#F6FAF9" minH="100vh">
+            <SeoHead
+                title="Sarthi — Relationship Counselling & Emotional Guidance (Hindi & Gujarati)"
+                description="Confidential relationship, marriage, family harmony, and personal stress counselling in Hindi & Gujarati. Book online Google Meet or Navsari office sessions with Adv. Pareshkumar Vatvecha."
+            />
             {/* ================= NAVBAR ================= */}
             <Box
                 bg="rgba(255, 255, 255, 0.85)"
@@ -184,6 +197,9 @@ export default function Home() {
                         </Text>
                         <Text as="a" href="#founders" fontSize="sm" fontWeight="600" color="gray.600" _hover={{ color: "brand.600" }}>
                             {t("counsellors")}
+                        </Text>
+                        <Text as={Link} to="/blogs" fontSize="sm" fontWeight="600" color="gray.600" _hover={{ color: "brand.600" }}>
+                            {t("blogsNav")}
                         </Text>
                         <Text as="a" href="#faq" fontSize="sm" fontWeight="600" color="gray.600" _hover={{ color: "brand.600" }}>
                             {t("faq")}
@@ -346,6 +362,35 @@ export default function Home() {
                                 subtitle={t("foundersHeading")}
                                 onClick={onClose}
                             />
+                            <Flex
+                                as={Link}
+                                to="/blogs"
+                                onClick={onClose}
+                                align="center"
+                                justify="space-between"
+                                p={3}
+                                bg="white"
+                                rounded="xl"
+                                border="1px solid"
+                                borderColor="gray.100"
+                                boxShadow="0 1px 4px rgba(15, 23, 42, 0.03)"
+                                _hover={{ borderColor: "teal.200", bg: "teal.50" }}
+                            >
+                                <HStack spacing={3}>
+                                    <Flex w={9} h={9} rounded="lg" bg="brand.50" color="brand.600" align="center" justify="center" flexShrink={0}>
+                                        <Icon as={FaNewspaper} boxSize={4} />
+                                    </Flex>
+                                    <Box>
+                                        <Text fontSize="sm" fontWeight="700" color="gray.800" lineHeight="1.2">
+                                            {t("blogsNav")}
+                                        </Text>
+                                        <Text fontSize="11px" color="gray.500" noOfLines={1}>
+                                            {t("blogsHeading")}
+                                        </Text>
+                                    </Box>
+                                </HStack>
+                                <Icon as={FiChevronRight} color="gray.400" />
+                            </Flex>
                             <MobileNavItem
                                 href="#faq"
                                 icon={FaQuestionCircle}
@@ -630,6 +675,11 @@ export default function Home() {
                             text={t("step3Desc")}
                         />
                     </SimpleGrid>
+
+                    {/* Interactive Walkthrough Player */}
+                    <Box mt={{ base: 10, md: 14 }}>
+                        <TutorialVideoPlayer />
+                    </Box>
                 </Container>
             </Box>
 
@@ -710,6 +760,49 @@ export default function Home() {
                     </VStack>
                 </Container>
             </Box>
+
+            {/* ================= BLOGS SECTION ================= */}
+            {blogs.length > 0 && (
+                <Box id="blogs" bg="#F6FAF9" pt={{ base: 14, md: 20 }} pb={4}>
+                    <Container maxW="7xl" px={{ base: 5, md: 8 }}>
+                        <Flex
+                            direction={{ base: "column", md: "row" }}
+                            justify="space-between"
+                            align={{ base: "start", md: "end" }}
+                            gap={4}
+                            mb={10}
+                        >
+                            <Box>
+                                <Badge colorScheme="teal" rounded="full" px={3} py={1} mb={2}>
+                                    {t("blogsBadge")}
+                                </Badge>
+                                <Heading size={{ base: "lg", md: "xl" }}>{t("blogsHeading")}</Heading>
+                                <Text color="gray.600" fontSize={{ base: "sm", md: "md" }} mt={1.5} maxW="2xl">
+                                    {t("blogsSub")}
+                                </Text>
+                            </Box>
+                            <Button
+                                as={Link}
+                                to="/blogs"
+                                variant="outline"
+                                colorScheme="teal"
+                                bg="white"
+                                rounded="full"
+                                rightIcon={<FiArrowRight />}
+                                flexShrink={0}
+                            >
+                                {t("viewAllBlogs")}
+                            </Button>
+                        </Flex>
+
+                        <SimpleGrid columns={{ base: 1, md: 3 }} spacing={6}>
+                            {blogs.map((blog) => (
+                                <BlogCard key={blog._id} blog={blog} />
+                            ))}
+                        </SimpleGrid>
+                    </Container>
+                </Box>
+            )}
 
             {/* ================= FAQ & CONTACT CALLBACK ================= */}
             <Box id="faq" bg="#F6FAF9" py={{ base: 14, md: 20 }}>

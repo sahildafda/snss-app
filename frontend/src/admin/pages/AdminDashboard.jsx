@@ -52,13 +52,16 @@ import {
     FaHistory,
     FaFileAlt,
     FaSyncAlt,
+    FaNewspaper,
 } from "react-icons/fa";
 import AdminHeader from "../components/AdminHeader";
 import OverviewAnalyticsTab from "../components/OverviewAnalyticsTab";
 import UsersTab from "../components/UsersTab";
 import ActivitiesTab from "../components/ActivitiesTab";
 import ReportsTab from "../components/ReportsTab";
+import BlogsTab from "../components/BlogsTab";
 import ProtectedDocumentImage from "../components/ProtectedDocumentImage";
+import SeoHead from "../../components/SeoHead";
 import api from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
 
@@ -458,6 +461,7 @@ const AdminDashboard = () => {
 
     return (
         <Flex minH="100vh" bg="#F6FAF9" direction="column">
+            <SeoHead title="Admin Control Center — Sarthi" noIndex />
             <AdminHeader onOpenSettings={() => setIsSettingsOpen(true)} />
 
             <Box flex="1" maxW="7xl" w="full" mx="auto" p={{ base: 4, md: 8 }}>
@@ -544,6 +548,7 @@ const AdminDashboard = () => {
                             />
                             <AdminTab icon={FaHistory} label={t("tabActivities")} />
                             <AdminTab icon={FaFileAlt} label={t("tabReports")} />
+                            <AdminTab icon={FaNewspaper} label={t("tabBlogs")} />
                         </TabList>
                     </Box>
 
@@ -875,6 +880,11 @@ const AdminDashboard = () => {
                             <TabPanel p={0}>
                                 <ReportsTab sessions={sessions} users={users} />
                             </TabPanel>
+
+                            {/* TAB 5: BLOGS */}
+                            <TabPanel p={0}>
+                                <BlogsTab />
+                            </TabPanel>
                         </TabPanels>
                     )}
                 </Tabs>
@@ -989,7 +999,7 @@ const AdminDashboard = () => {
                                             </>
                                         )}
 
-                                        {selectedSession.meetingLink && (
+                                        {selectedSession.status === "Approved" && selectedSession.meetingLink && (
                                             <>
                                                 <Text fontWeight="600" color="gray.600">Meeting Link:</Text>
                                                 <Button

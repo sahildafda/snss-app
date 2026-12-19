@@ -7,6 +7,8 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 import AdminDashboard from "./admin/pages/AdminDashboard";
 import AdminProtectedRoute from "./routes/AdminProtectedRoute";
 import Home from "./pages/Home";
+import Blogs from "./pages/Blogs";
+import BlogDetail from "./pages/BlogDetail";
 import WhatsAppFloat from "./components/WhatsAppFloat";
 
 const SmartDashboardRedirect = () => {
@@ -31,6 +33,8 @@ function App() {
         {/* Public Routes */}
         <Route path="/" element={<Navigate to="/home" />} />
         <Route path="/home" element={<Home />} />
+        <Route path="/blogs" element={<Blogs />} />
+        <Route path="/blogs/:slug" element={<BlogDetail />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/dashboard" element={<SmartDashboardRedirect />} />

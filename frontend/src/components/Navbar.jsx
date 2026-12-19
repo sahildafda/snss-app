@@ -30,6 +30,7 @@ import {
     FiGrid,
     FiMenu,
     FiChevronRight,
+    FiBookOpen,
 } from "react-icons/fi";
 import { FaWhatsapp, FaPhoneAlt } from "react-icons/fa";
 import { useNavigate, Link, useLocation } from "react-router-dom";
@@ -128,6 +129,18 @@ const Navbar = ({ user }) => {
                         rounded="full"
                     >
                         {t("dashboard")}
+                    </Button>
+                    <Button
+                        as={Link}
+                        to="/blogs"
+                        variant="ghost"
+                        size="sm"
+                        leftIcon={<FiBookOpen />}
+                        color={isActive("/blogs") ? "brand.600" : "gray.600"}
+                        bg={isActive("/blogs") ? "brand.50" : "transparent"}
+                        rounded="full"
+                    >
+                        {t("blogsNav")}
                     </Button>
                     <Button
                         as={Link}
@@ -281,6 +294,14 @@ const Navbar = ({ user }) => {
                                 title={t("home")}
                                 subtitle={t("tagline")}
                                 active={isActive("/home")}
+                                onClick={onClose}
+                            />
+                            <DrawerLinkCard
+                                to="/blogs"
+                                icon={FiBookOpen}
+                                title={t("blogsNav")}
+                                subtitle={t("blogsHeading")}
+                                active={isActive("/blogs")}
                                 onClick={onClose}
                             />
                         </VStack>

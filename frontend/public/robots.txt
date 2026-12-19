@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Allow: /home
+Allow: /blogs
+Allow: /blogs/
+Disallow: /admin/
+Disallow: /user/
+Disallow: /login
+Disallow: /register
+
+Sitemap: /sitemap.xml

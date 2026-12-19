@@ -33,6 +33,7 @@ import CalendlyModal from "../components/CalendlyModal";
 import FeedbackModal from "../components/FeedbackModal";
 import api from "../services/api";
 import Footer from "../components/Footer";
+import SeoHead from "../components/SeoHead";
 import { useLanguage } from "../context/LanguageContext";
 
 const MotionBox = motion.create(Box);
@@ -47,6 +48,15 @@ const isSessionEnded = (b) => {
     if (b.status === "Completed") return true;
     if (b.status === "Approved" && b.scheduledDateTime) {
         return new Date(b.scheduledDateTime).getTime() + 30 * 60 * 1000 <= Date.now();
+    }
+    return false;
+};
+
+const isMeetingFinished = (b) => {
+    if (b.status === "Completed" || b.status === "Rejected") return true;
+    if (b.feedback?.submittedAt) return true;
+    if (b.scheduledDateTime) {
+        return new Date(b.scheduledDateTime).getTime() + 60 * 60 * 1000 <= Date.now();
     }
     return false;
 };
@@ -167,7 +177,8 @@ const UserDashboard = () => {
         (b) =>
             b.status === "Approved" &&
             b.scheduledDateTime &&
-            getISTDateKey(b.scheduledDateTime) === todayKey
+            getISTDateKey(b.scheduledDateTime) === todayKey &&
+            !isMeetingFinished(b)
     );
 
     const pendingSlotBooking = bookings.find(
@@ -182,6 +193,7 @@ const UserDashboard = () => {
         (b) =>
             b.status === "Approved" &&
             (b.scheduledDateTime || b.calendlyEventUri) &&
+            !isMeetingFinished(b) &&
             !todaysSessions.some((ts) => ts._id === b._id)
     );
 
@@ -194,6 +206,7 @@ const UserDashboard = () => {
 
     return (
         <Box bg="#F6FAF9" minH="100vh" display="flex" flexDirection="column">
+            <SeoHead title="My Dashboard — Sarthi" noIndex />
             <Navbar user={user} />
 
             <Box flex="1" maxW="7xl" w="full" mx="auto" px={{ base: 4, md: 8 }} py={{ base: 6, md: 10 }}>
@@ -557,7 +570,9 @@ const UserDashboard = () => {
                                     </>
                                 )}
 
-                                {selectedBooking.meetingLink && (
+                                {selectedBooking.status === "Approved" &&
+                                    selectedBooking.meetingLink &&
+                                    !isMeetingFinished(selectedBooking) && (
                                     <>
                                         <Text fontWeight="600" color="gray.500">Meeting Link:</Text>
                                         <Button
